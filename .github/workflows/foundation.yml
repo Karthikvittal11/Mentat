@@ -1,0 +1,46 @@
+name: Foundation
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Start a disposable PostgreSQL database
+        run: docker compose up --wait -d db
+      - name: Check the API
+        working-directory: api
+        env:
+          APP_ENV: test
+          DATABASE_URL: postgresql+psycopg://postgres:mentat-local@127.0.0.1:54329/mentat
+        run: |
+          python -m pip install -r requirements.txt
+          ruff check .
+          ruff format --check .
+          python -m pytest -q
+      - name: Check the frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm run lint
+          npm run check
+      - name: Verify the Docker stack and frontend proxy
+        run: |
+          docker compose up --build -d
+          curl -fsS --retry 12 --retry-all-errors --retry-delay 2 http://127.0.0.1:3000/api/ready | grep -q '"ready"'
+          curl -fsS http://127.0.0.1:3000/ | grep -q 'System status'
+      - if: always()
+        run: docker compose down
