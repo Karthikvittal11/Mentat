@@ -1,7 +1,60 @@
+"use client";
 import Link from "next/link";
+import { useActionState } from "react";
 import { ArrowRight, LockKeyhole, Mail, UserRound } from "lucide-react";
 import { Button, Logo, ThemePicker } from "./ui";
-export function AccountPreview({ signup = false }: { signup?: boolean }) {
+import { authenticate } from "../auth/actions";
+
+const copy = {
+  login: ["Welcome back", "Log in to your private workspace.", "Log in"],
+  signup: [
+    "Create your account",
+    "Use at least 12 characters for your password.",
+    "Create account",
+  ],
+  forgot: [
+    "Reset your password",
+    "Enter your email to request a reset link.",
+    "Send reset link",
+  ],
+  reset: [
+    "Set a new password",
+    "Use at least 12 characters. You’ll sign in again afterwards.",
+    "Update password",
+  ],
+};
+const messages = new Map([
+  ["updated", "Password updated. Log in with your new password."],
+  [
+    "expired",
+    "This link expired or was opened in another browser. Request a new link.",
+  ],
+  ["logout", "You’re logged out."],
+]);
+export function Account({
+  mode,
+  google = false,
+  message,
+  enabled = true,
+  teamOnly = false,
+}: {
+  mode: keyof typeof copy;
+  google?: boolean;
+  message?: string;
+  enabled?: boolean;
+  teamOnly?: boolean;
+}) {
+  const [state, action, pending] = useActionState(
+    authenticate.bind(null, mode),
+    "",
+  );
+  const [oauth, googleAction, starting] = useActionState(
+    authenticate.bind(null, "google"),
+    "",
+  );
+  const [title, subtitle, button] = copy[mode];
+  const creating = mode === "signup" || mode === "reset";
+  const notice = state || oauth || messages.get(message ?? "");
   return (
     <main className="account">
       <div className="account-body">
@@ -10,46 +63,125 @@ export function AccountPreview({ signup = false }: { signup?: boolean }) {
           <ThemePicker />
         </header>
         <div className="auth-card">
-          <div className="preview-label">Interface preview</div>
-          <h1>{signup ? "Create your account" : "Welcome back"}</h1>
-          <p>
-            These fields show sample details. Sign-in and registration aren’t
-            connected yet.
-          </p>
-          {signup && (
-            <label>
-              Name
-              <div>
-                <UserRound />
-                <input disabled value="Alex Morgan" />
-              </div>
-            </label>
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+          {enabled && teamOnly && (
+            <p className="auth-notice">
+              Early access · Email links are limited to the project team.
+              Everyone can explore the demo.
+            </p>
           )}
-          <label>
-            Email
-            <div>
-              <Mail />
-              <input disabled value="alex@example.com" />
-            </div>
-          </label>
-          <label>
-            Password
-            <div>
-              <LockKeyhole />
-              <input disabled value="••••••••••••" />
-            </div>
-          </label>
-          <Button asChild size="large" className="w-full mt-6">
-            <Link href="/dashboard">
-              Continue to demo <ArrowRight size={17} />
-            </Link>
-          </Button>
+          {!enabled && (
+            <p role="status">
+              Account access isn’t configured here. You can still try the demo.
+            </p>
+          )}
+          {google && (
+            <form action={googleAction}>
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={starting || pending || !enabled}
+              >
+                Continue with Google
+              </Button>
+            </form>
+          )}
+          <form action={action}>
+            <fieldset disabled={pending || starting || !enabled}>
+              {mode === "signup" && (
+                <label>
+                  Name
+                  <div>
+                    <UserRound />
+                    <input
+                      name="name"
+                      autoComplete="name"
+                      maxLength={60}
+                      required
+                    />
+                  </div>
+                </label>
+              )}
+              {mode !== "reset" && (
+                <label>
+                  Email
+                  <div>
+                    <Mail />
+                    <input
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      maxLength={254}
+                      required
+                    />
+                  </div>
+                </label>
+              )}
+              {mode !== "forgot" && (
+                <label>
+                  Password
+                  <div>
+                    <LockKeyhole />
+                    <input
+                      name="password"
+                      type="password"
+                      autoComplete={
+                        creating ? "new-password" : "current-password"
+                      }
+                      minLength={creating ? 12 : 1}
+                      maxLength={128}
+                      required
+                    />
+                  </div>
+                </label>
+              )}
+              {creating && (
+                <label>
+                  Confirm password
+                  <div>
+                    <LockKeyhole />
+                    <input
+                      type="password"
+                      name="confirm"
+                      minLength={12}
+                      maxLength={128}
+                      autoComplete="new-password"
+                      required
+                    />
+                  </div>
+                </label>
+              )}
+              {mode === "login" && (
+                <Link href="/forgot-password" className="auth-link">
+                  Forgot password?
+                </Link>
+              )}
+              <Button type="submit" size="large" className="w-full mt-4">
+                {pending ? "Please wait…" : button}
+                <ArrowRight size={17} />
+              </Button>
+            </fieldset>
+          </form>
+          {notice && (
+            <p className="auth-notice" role="status">
+              {notice}
+            </p>
+          )}
           <p className="switch-account">
-            {signup ? "Already have an account?" : "New to Mentat?"}{" "}
-            <Link href={signup ? "/login" : "/signup"}>
-              {signup ? "Log in" : "Sign up"}
+            {mode === "login"
+              ? "New to Mentat?"
+              : mode === "signup"
+                ? "Already have an account?"
+                : "Return to"}{" "}
+            <Link href={mode === "login" ? "/signup" : "/login"}>
+              {mode === "login" ? "Sign up" : "Log in"}
             </Link>
           </p>
+          <Link href="/demo" className="auth-link block text-center">
+            Explore demo
+          </Link>
         </div>
       </div>
       <div className="account-art scene">

@@ -40,11 +40,11 @@ const faq = [
   ],
   [
     "Will my changes be saved?",
-    "The demo resets when you leave or reload the page. Only your theme preference stays in this browser. Account screens are previews.",
+    "The demo resets when you leave or reload the page. Only your theme preference stays in this browser. Sign in to save your tasks across devices.",
   ],
   [
     "Can I use voice commands?",
-    "MAGI is planned for Sprint 2. Today’s preview shows example actions without requesting microphone access.",
+    "MAGI is in development. Today’s preview shows example actions without requesting microphone access.",
   ],
   [
     "Is there a keyboard shortcut for search?",
@@ -110,7 +110,7 @@ export default function Landing() {
         </p>
         <div className="hero-actions">
           <Button size="large" asChild>
-            <Link href="/dashboard">
+            <Link href="/demo">
               Explore demo <ArrowRight size={18} />
             </Link>
           </Button>
@@ -152,7 +152,7 @@ export default function Landing() {
       <footer>
         <Logo />
         <Link href="/status">System status</Link>
-        <Link href="/dashboard">
+        <Link href="/demo">
           Explore demo <ArrowUpRight size={15} />
         </Link>
       </footer>
@@ -177,7 +177,7 @@ export default function Landing() {
               without using a microphone.
             </p>
             <Button asChild className="mt-5">
-              <Link href="/dashboard">
+              <Link href="/demo">
                 Explore demo <ArrowRight />
               </Link>
             </Button>
@@ -201,7 +201,7 @@ export default function Landing() {
             )}
             {step === 2 ? (
               <Button asChild>
-                <Link href="/dashboard">
+                <Link href="/demo">
                   Open demo <ArrowRight />
                 </Link>
               </Button>

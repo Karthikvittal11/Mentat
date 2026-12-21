@@ -1,8 +1,8 @@
 # MENTAT
 
-**Sprint 1 · Epic 2 · Interface preview**
+**v0.1.0 · Early access**
 
-Open the landing page at [localhost:3000](http://localhost:3000). Try the guided tour, or visit the [demo workspace](http://localhost:3000/dashboard). The [login](http://localhost:3000/login) and [registration](http://localhost:3000/signup) screens have disabled fields. No credentials are collected. Task and habit changes and the timer live in memory. Reload to reset the sample data. The appearance preference stays in this browser.
+Try the public [sample workspace](http://localhost:3000/demo) or [sign in](http://localhost:3000/login) to open your [private dashboard](http://localhost:3000/dashboard). Signed-in tasks persist in Supabase. Sample data, habit checks and focus timers reset on reload. Local Compose runs the demo and health checks without any cloud credentials.
 
 - Use **Ctrl + K** or **⌘ + K** to find a page or task. Use Escape to close a dialog.
 - Use **New task** and tick the checkbox to update daily progress. Select the title to edit the task.
@@ -29,7 +29,7 @@ Compose uses its own development database with disposable credentials. No cloud 
 2. Open [API health](http://localhost:3000/api/health) and [database readiness](http://localhost:3000/api/ready). The first request returns HTTP 200 because FastAPI is running. The second returns HTTP 503 because the database is unavailable.
 3. Run `docker compose start db`. Wait for PostgreSQL to start and check again. Both endpoints should return HTTP 200.
 
-Follow the request through [the status page](web/app/status/page.tsx), [the Next.js proxy](web/next.config.mjs), [the FastAPI handlers](api/main.py) and [the integration tests](api/tests/test_foundation.py).
+Follow the request through [the status page](web/app/status/page.tsx), [the Next.js probe handler](web/app/api/%5Bprobe%5D/route.ts), [the FastAPI handlers](api/main.py) and [the integration tests](api/tests/test_foundation.py).
 
 ## Develop with live reload
 
@@ -75,9 +75,20 @@ To use hosted mode, edit the ignored `api/.env` from the live reload setup. Set 
 | Local Compose | PostgreSQL in Docker | Internal service name |
 | Local live reload | Local database or mentat-dev | Defaults to 127.0.0.1 on port 8000 |
 | CI | Disposable PostgreSQL | Docker Compose |
-| Future production | Separate Supabase project | HTTPS API_URL set at frontend build time |
+| Render free services | mentat-prod | HTTPS API_URL at runtime |
 
-Use [api/.env.example](api/.env.example) and [web/.env.example](web/.env.example) as templates. For production, set APP_ENV to production, inject configuration through the hosting provider and keep dev credentials out of the configuration. A direct SQLAlchemy production connection requires sslmode=verify-full and the provider CA. No production infrastructure is provisioned.
+Use [api/.env.example](api/.env.example) and [web/.env.example](web/.env.example) as templates. For production, set APP_ENV to production, inject configuration through the hosting provider and keep dev credentials out of the configuration. A direct SQLAlchemy production connection requires sslmode=verify-full and the provider CA. Free Render services can sleep when idle. The first request may take a minute.
+
+## Accounts and task storage
+
+1. Apply the [SQL migrations](supabase/migrations) once in filename order in a fresh Supabase project. For the hosted projects compare migration names before replaying anything. The provider records its own timestamps.
+2. Copy web/.env.example to web/.env.local for local Next.js development. Set SITE_URL to the exact origin and use the same project URL and publishable key as the API. Never use a secret or service-role key. For Render set these values at runtime. The web service uses RENDER_EXTERNAL_URL when SITE_URL is unset.
+3. In Supabase Auth, keep email confirmation on. Set Site URL to the site origin and allow both exact URLs ending in /auth/callback and /auth/callback?flow=recovery. Use the default confirmation and recovery templates containing the confirmation URL. Open email links in the original browser for PKCE.
+4. Default Supabase email delivery only supports team members. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp), verify signup and reset links, then set AUTH_EMAIL_MODE=public to remove the notice. Email delivery restrictions are enforced by the provider.
+5. To enable Google, add the provider client ID and secret in Supabase Auth. Use the Supabase provider callback URL in Google Cloud, then set GOOGLE_AUTH_ENABLED=true on the web service. No Google secret belongs in the repository.
+6. Run the [transactional isolation test](supabase/tests/ownership.sql) on development only. Run npm test in web against a running site. The authenticated test requires TEST_ACCOUNT_EMAIL and TEST_ACCOUNT_PASSWORD for a disposable, confirmed development user. Without them only the public tests run.
+
+The Next.js server validates users with Supabase Auth. HttpOnly cookies carry sessions. Row-level policies and column grants restrict each account to its own profile and tasks. The public health endpoints never forward browser cookies. The two services deploy from the api and web folders using their Dockerfiles. Deploy the API first, then set API_URL to its HTTPS origin on web. Releases use manual deployment from main.
 
 ## Learn the foundation
 
