@@ -41,6 +41,6 @@ jobs:
         run: |
           docker compose up --build -d
           curl -fsS --retry 12 --retry-all-errors --retry-delay 2 http://127.0.0.1:3000/api/ready | grep -q '"ready"'
-          curl -fsS http://127.0.0.1:3000/ | grep -q 'System status'
+          curl -fsS http://127.0.0.1:3000/status | grep -q 'System status'
       - if: always()
         run: docker compose down

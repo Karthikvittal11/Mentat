@@ -1,0 +1,105 @@
+.page {
+  max-width: 670px;
+  margin: clamp(24px, 12vh, 140px) auto;
+  padding: 24px;
+}
+.page header,
+.page li {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.page header {
+  justify-content: space-between;
+}
+.page b {
+  letter-spacing: 3px;
+  color: var(--accent);
+}
+.page h1 {
+  margin: 44px 0 0;
+  font-size: clamp(32px, 6vw, 46px);
+  letter-spacing: -1.8px;
+}
+.page p,
+.page span,
+.page small {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.page p {
+  margin-top: 8px;
+  font-size: 16px;
+}
+.page ul {
+  padding: 0 24px;
+  background: var(--surface);
+  box-shadow: 0 3px 15px #34227609;
+  border: 1px solid #e7e5f0;
+  border-radius: 16px;
+  margin: 28px 0;
+}
+.page li {
+  padding: 22px 0;
+}
+.page li + li {
+  border-top: 1px solid #eeecf4;
+}
+.page strong {
+  width: 110px;
+}
+.page small {
+  font: 13px monospace;
+}
+.page li span:last-child {
+  margin-left: auto;
+  font-weight: 600;
+}
+.page li span:last-child::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  border-radius: 100%;
+  margin-right: 8px;
+}
+.page .Online {
+  color: #0c7859;
+}
+.page .Offline {
+  color: #b7354d;
+}
+.page button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 9px;
+  background: #5637c0;
+  color: white;
+  padding: 13px 18px;
+  font: 600 14px system-ui;
+}
+.page button:disabled {
+  opacity: 0.65;
+}
+@media (max-width: 500px) {
+  .page li span:first-of-type {
+    display: none;
+  }
+  .page ul {
+    padding: 0 15px;
+  }
+  .page li {
+    gap: 9px;
+  }
+  .page strong {
+    width: auto;
+  }
+}
+:global(.dark) .page .Online {
+  color: #7feed3;
+}
+:global(.dark) .page .Offline {
+  color: #ffaeb7;
+}
