@@ -3,3 +3,4 @@
 !package*.json
 !next.config.mjs
 !tsconfig.json
+!postcss.config.mjs

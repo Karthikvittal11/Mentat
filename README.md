@@ -1,8 +1,13 @@
 # MENTAT
 
-**Sprint 1 · Epic 1 · Project foundation**
+**Sprint 1 · Epic 2 · Interface preview**
 
-The first milestone is a working connection from a browser through Next.js and FastAPI to PostgreSQL. The only screen checks connectivity. Accounts, tasks, MAGI and public hosting belong to later work.
+Open the landing page at [localhost:3000](http://localhost:3000). Try the guided tour, or visit the [demo workspace](http://localhost:3000/dashboard). The [login](http://localhost:3000/login) and [registration](http://localhost:3000/signup) screens have disabled fields. No credentials are collected. Task and habit changes and the timer live in memory. Reload to reset the sample data. The appearance preference stays in this browser.
+
+- Use **Ctrl + K** or **⌘ + K** to find a page or task. Use Escape to close a dialog.
+- Use **New task** and tick the checkbox to update daily progress. Select the title to edit the task.
+- Open MAGI to see example actions. Microphone access and AI services are outside this preview.
+- See the [design notes, component sources and browser tests](web/INTERFACE.md).
 
 ## Run it locally
 
@@ -14,7 +19,7 @@ cd Mentat
 docker compose up --build -d
 ```
 
-Open [localhost:3000](http://localhost:3000) and choose **Run checks again**. Look for three green indicators. If startup is still in progress, check `docker compose ps` and `docker compose logs api web`. The three services listen on loopback ports 3000, 8000 and 54329. Stop them with `docker compose down`. Local database data persists in a named volume.
+Open [System status](http://localhost:3000/status) and choose **Run checks again**. Look for three green indicators. If startup is still in progress, check `docker compose ps` and `docker compose logs api web`. The three services listen on loopback ports 3000, 8000 and 54329. Stop them with `docker compose down`. Local database data persists in a named volume.
 
 Compose uses its own development database with disposable credentials. No cloud account or API key is needed.
 
@@ -24,7 +29,7 @@ Compose uses its own development database with disposable credentials. No cloud 
 2. Open [API health](http://localhost:3000/api/health) and [database readiness](http://localhost:3000/api/ready). The first request returns HTTP 200 because FastAPI is running. The second returns HTTP 503 because the database is unavailable.
 3. Run `docker compose start db`. Wait for PostgreSQL to start and check again. Both endpoints should return HTTP 200.
 
-Follow the request through [the React page](web/app/page.tsx), [the Next.js proxy](web/next.config.mjs), [the FastAPI handlers](api/main.py) and [the integration tests](api/tests/test_foundation.py).
+Follow the request through [the status page](web/app/status/page.tsx), [the Next.js proxy](web/next.config.mjs), [the FastAPI handlers](api/main.py) and [the integration tests](api/tests/test_foundation.py).
 
 ## Develop with live reload
 
