@@ -11,7 +11,7 @@ test("tour, theme persistence and demo-only account screens", async ({
   await page.getByText("Open demo", { exact: true }).last().click();
   await expect(page).toHaveURL(/dashboard$/);
   await page.getByRole("button", { name: "Change theme" }).click();
-  await page.getByRole("button", { name: "Dark", exact: true }).click();
+  await page.getByRole("button", { name: /^dark$/i }).click();
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.goto("/login");
