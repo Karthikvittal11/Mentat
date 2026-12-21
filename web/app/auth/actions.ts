@@ -41,10 +41,17 @@ export async function authenticate(
   const email = field(form, "email").trim();
   if (email.length > 254 || !/^\S+@[^@\s]+\.[^@\s]+$/.test(email))
     return "Enter a valid email address.";
-  if (mode === "forgot") {
-    const { error } = await db.auth.resetPasswordForEmail(email, {
-      redirectTo: callback + "?flow=recovery",
-    });
+  if (mode === "forgot" || mode === "resend") {
+    const { error } =
+      mode === "resend"
+        ? await db.auth.resend({
+            type: "signup",
+            email,
+            options: { emailRedirectTo: callback },
+          })
+        : await db.auth.resetPasswordForEmail(email, {
+            redirectTo: callback + "?flow=recovery",
+          });
     return error &&
       (error.code === "email_address_not_authorized" ||
         error.status === 429 ||

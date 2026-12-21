@@ -65,6 +65,7 @@ for (const path of [
   "/",
   "/login",
   "/signup",
+  "/resend-confirmation",
   "/forgot-password",
   "/demo",
   "/status",

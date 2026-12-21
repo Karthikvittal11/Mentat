@@ -6,6 +6,11 @@ import { Button, Logo, ThemePicker } from "./ui";
 import { authenticate } from "../auth/actions";
 
 const copy = {
+  resend: [
+    "Confirm your email",
+    "Request a fresh confirmation link and open it in this browser.",
+    "Send confirmation link",
+  ],
   login: ["Welcome back", "Log in to your private workspace.", "Log in"],
   signup: [
     "Create your account",
@@ -119,7 +124,7 @@ export function Account({
                   </div>
                 </label>
               )}
-              {mode !== "forgot" && (
+              {mode !== "forgot" && mode !== "resend" && (
                 <label>
                   Password
                   <div>
@@ -168,6 +173,11 @@ export function Account({
             <p className="auth-notice" role="status">
               {notice}
             </p>
+          )}
+          {(mode === "login" || mode === "signup") && (
+            <Link href="/resend-confirmation" className="auth-link">
+              Resend confirmation email
+            </Link>
           )}
           <p className="switch-account">
             {mode === "login"
