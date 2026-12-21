@@ -10,7 +10,7 @@ test("tour, theme persistence and demo-only account screens", async ({
   await page.getByText("Next", { exact: true }).click();
   await page.getByText("Open demo", { exact: true }).last().click();
   await expect(page).toHaveURL(/dashboard$/);
-  await page.getByLabel("Change theme").click();
+  await page.getByRole("button", { name: "Change theme" }).click();
   await page.getByRole("button", { name: "Dark", exact: true }).click();
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
@@ -51,7 +51,7 @@ test("demo tasks, search and focus session", async ({ page }) => {
 test("mobile navigation and habit toggling", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
-  await page.getByLabel("Open navigation").click();
+  await page.getByRole("button", { name: "Open navigation" }).click();
   await page.keyboard.press("Escape");
   await page.getByText("Explore demo").first().click();
   await page.getByLabel("Workspace menu").click();
