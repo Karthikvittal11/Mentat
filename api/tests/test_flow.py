@@ -16,7 +16,12 @@ pytestmark = pytest.mark.skipif(
 )
 headers = {"Origin": origin, "X-Mentat": "1"}
 password = "test-only-very-long-123"
-task = dict(title="Morning run", due="2027-03-01", category="Health", priority="Medium")
+task = {
+    "title": "Morning run",
+    "due": "2027-03-01",
+    "category": "Health",
+    "priority": "Medium",
+}
 
 
 def code(email):
@@ -30,11 +35,11 @@ def code(email):
 def register():
     client = TestClient(app, headers=headers)
     email = f"tester-{uuid4()}@example.com"
-    creds = dict(email=email, password=password)
+    creds = {"email": email, "password": password}
     signup = client.post("/api/signup", json=dict(name="Mira", **creds))
     assert signup.status_code == 200, signup.text
     assert client.post("/api/login", json=creds).status_code == 401
-    result = client.post("/api/verify", json=dict(email=email, code=code(email)))
+    result = client.post("/api/verify", json={"email": email, "code": code(email)})
     assert result.status_code == 200, result.text
     assert "HttpOnly" in result.headers["set-cookie"]
     assert client.get("/api/me").json()["email"] == email
@@ -61,18 +66,19 @@ def test_signup_reset_and_logout():
     assert a.get("/api/me").status_code == 200
     assert a.post("/api/logout").is_success
     assert a.get("/api/me").status_code == 401
-    assert a.post("/api/recover", json=dict(email=email)).is_success
+    assert a.post("/api/recover", json={"email": email}).is_success
     new_password = password + "!"
     assert a.post(
-        "/api/reset", json=dict(email=email, password=new_password, code=code(email))
+        "/api/reset",
+        json={"email": email, "password": new_password, "code": code(email)},
     ).is_success
     a.post("/api/logout")
     assert (
-        a.post("/api/login", json=dict(email=email, password=password)).status_code
+        a.post("/api/login", json={"email": email, "password": password}).status_code
         == 401
     )
     assert a.post(
-        "/api/login", json=dict(email=email, password=new_password)
+        "/api/login", json={"email": email, "password": new_password}
     ).is_success
 
 

@@ -144,8 +144,11 @@ def health():
     return {"ready": True}
 
 
+current_user = Depends(identity)
+
+
 @app.get("/api/me")
-def profile(user=Depends(identity)):
+def profile(user=current_user):
     return {
         "email": user["email"],
         "name": user["user_metadata"].get("name") or user["email"].split("@")[0],
@@ -254,7 +257,7 @@ fields = "id,title,category,priority,due,done"
 
 @app.get("/api/tasks")
 @limiter.limit("180/minute")
-def tasks(request: Request, user=Depends(identity)):
+def tasks(request: Request, user=current_user):
     return query(
         user,
         f"select {fields} from mentat.tasks where owner=:owner order by created_at desc",
@@ -263,7 +266,7 @@ def tasks(request: Request, user=Depends(identity)):
 
 @app.post("/api/tasks", status_code=201)
 @limiter.limit("60/minute")
-def create(request: Request, form: Task, user=Depends(identity)):
+def create(request: Request, form: Task, user=current_user):
     return query(
         user,
         f"""insert into mentat.tasks(owner,title,category,priority,due,done)
@@ -274,7 +277,7 @@ def create(request: Request, form: Task, user=Depends(identity)):
 
 @app.put("/api/tasks/{task_id}")
 @limiter.limit("90/minute")
-def update(request: Request, task_id: UUID, form: Task, user=Depends(identity)):
+def update(request: Request, task_id: UUID, form: Task, user=current_user):
     rows = query(
         user,
         f"""update mentat.tasks set title=:title,category=:category,priority=:priority,due=:due,done=:done
@@ -289,7 +292,7 @@ def update(request: Request, task_id: UUID, form: Task, user=Depends(identity)):
 
 @app.delete("/api/tasks/{task_id}")
 @limiter.limit("60/minute")
-def remove(request: Request, task_id: UUID, user=Depends(identity)):
+def remove(request: Request, task_id: UUID, user=current_user):
     if not query(
         user,
         "delete from mentat.tasks where id=:id and owner=:owner returning id",
