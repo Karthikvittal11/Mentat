@@ -1,0 +1,39 @@
+"use server";
+import { requireUser } from "../lib/supabase";
+export type Task = { id: string; name: string; tag: string; done: boolean };
+type Change = { kind: "add" | "edit" | "toggle" | "delete"; task: Task };
+export async function changeTask(owner: string, change: Change) {
+  const { db, user } = await requireUser(true);
+  if (owner !== user.id) return null;
+  const { kind, task } = change;
+  if (
+    !task ||
+    typeof task.name !== "string" ||
+    !task.name.trim() ||
+    task.name.length > 90 ||
+    !["Work", "Personal", "Study"].includes(task.tag) ||
+    typeof task.done !== "boolean"
+  )
+    return null;
+  if (
+    kind !== "add" &&
+    (typeof task.id !== "string" || !/^[0-9a-f-]{36}$/i.test(task.id))
+  )
+    return null;
+  const fields = { name: task.name.trim(), tag: task.tag };
+  const table = db.from("tasks");
+  const query =
+    kind === "add"
+      ? table.insert(fields)
+      : kind === "delete"
+        ? table.delete().eq("id", task.id).eq("user_id", user.id)
+        : kind === "toggle" || kind === "edit"
+          ? table
+              .update(kind === "toggle" ? { done: task.done } : fields)
+              .eq("id", task.id)
+              .eq("user_id", user.id)
+          : null;
+  if (!query) return null;
+  const { data, error } = await query.select("id,name,tag,done").single<Task>();
+  return error ? null : data;
+}

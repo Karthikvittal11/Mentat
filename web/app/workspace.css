@@ -521,3 +521,13 @@
     gap: 0;
   }
 }
+.work-head h1 {
+  overflow-wrap: anywhere;
+}
+.work-head > div {
+  min-width: 0;
+}
+.workspace aside form .option {
+  font-size: 14px;
+  gap: 10px;
+}

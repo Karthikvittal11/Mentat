@@ -1,28 +1,26 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("tour, theme persistence and demo-only account screens", async ({
-  page,
-}) => {
+test("tour, theme persistence and account screens", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Take a tour").click();
   await page.getByText("Next", { exact: true }).click();
   await page.getByText("Next", { exact: true }).click();
   await page.getByText("Open demo", { exact: true }).last().click();
-  await expect(page).toHaveURL(/dashboard$/);
+  await expect(page).toHaveURL(/demo$/);
   await page.getByRole("button", { name: "Change theme" }).click();
   await page.getByRole("button", { name: /^dark$/i }).click();
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.goto("/login");
-  await expect(page.getByLabel("Email")).toBeDisabled();
+  await expect(page.getByLabel("Email")).toBeVisible();
   await page.getByRole("link", { name: "Sign up" }).click();
-  await expect(page.getByLabel("Name")).toBeDisabled();
-  await page.getByText("Continue to demo").click();
-  await expect(page).toHaveURL(/dashboard$/);
+  await expect(page.getByLabel("Name")).toBeVisible();
+  await page.getByText("Explore demo").click();
+  await expect(page).toHaveURL(/demo$/);
 });
 test("demo tasks, search and focus session", async ({ page }) => {
-  await page.goto("/dashboard");
+  await page.goto("/demo");
   await page.locator(".work-head p").filter({ hasText: /,/ }).waitFor();
   await page.getByText("New task").click();
   await page.getByLabel("Task name").fill("Prepare demo");
@@ -63,7 +61,14 @@ test("mobile navigation and habit toggling", async ({ page }) => {
   );
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(360);
 });
-for (const path of ["/", "/login", "/signup", "/dashboard", "/status"]) {
+for (const path of [
+  "/",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/demo",
+  "/status",
+]) {
   test("accessibility and page width " + path, async ({ page }) => {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
@@ -83,3 +88,16 @@ for (const path of ["/", "/login", "/signup", "/dashboard", "/status"]) {
     expect(errors).toEqual([]);
   });
 }
+test("private routes require a verified session", async ({ page }) => {
+  for (const route of ["/dashboard", "/reset-password"]) {
+    await page.goto(route);
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(
+      page.getByRole("heading", { name: "Welcome back" }),
+    ).toBeVisible();
+  }
+  await page.getByText("Forgot password?").click();
+  await expect(
+    page.getByRole("heading", { name: "Reset your password" }),
+  ).toBeVisible();
+});

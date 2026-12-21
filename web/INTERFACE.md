@@ -4,10 +4,12 @@
 | --- | --- | --- |
 | MNT-011 | app/icon.svg and app/style.css | Check the violet brand mark, Geist text, Instrument Serif display type and shared theme colors. |
 | MNT-012 | app/page.tsx | Open the tour, follow it to the workspace and expand a question. |
-| MNT-013 | app/components/ui.tsx and auth.tsx | Check buttons, accessible dialogs, read-only account previews and progress feedback. |
+| MNT-013 | app/components/ui.tsx and auth.tsx | Check buttons, accessible dialogs, account forms and progress feedback. |
 | MNT-014 | app/components/workspace.tsx | Collapse the sidebar, press Ctrl + K or ⌘ + K and find a task. |
 | MNT-015 | app/layout.tsx and components/ui.tsx | Switch between light, dark and system appearance. Confirm the choice survives reload. |
 | MNT-016 | app/workspace.css | Test a narrow viewport and navigate the workspace using the menu. |
+
+Use /demo for sample data and /dashboard for the signed-in workspace.
 
 ## Component provenance
 

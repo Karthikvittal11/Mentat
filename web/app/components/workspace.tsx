@@ -1,5 +1,8 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import { changeTask, type Task } from "../dashboard/actions";
+import { logout } from "../auth/actions";
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -38,14 +41,24 @@ const tools = {
 type View = keyof typeof tools;
 const views = Object.keys(tools) as View[];
 const sample = [
-  { id: 1, name: "Review design mockups", tag: "Work", done: false },
-  { id: 2, name: "Book a dentist appointment", tag: "Personal", done: false },
-  { id: 3, name: "Finish the TypeScript lesson", tag: "Study", done: false },
-  { id: 4, name: "Plan the morning", tag: "Personal", done: true },
-  { id: 5, name: "Reply to client feedback", tag: "Work", done: true },
-  { id: 6, name: "Read one chapter", tag: "Study", done: true },
-  { id: 7, name: "Send the weekly update", tag: "Work", done: true },
-  { id: 8, name: "Pick up groceries", tag: "Personal", done: true },
+  { id: "demo-1", name: "Review design mockups", tag: "Work", done: false },
+  {
+    id: "demo-2",
+    name: "Book a dentist appointment",
+    tag: "Personal",
+    done: false,
+  },
+  {
+    id: "demo-3",
+    name: "Finish the TypeScript lesson",
+    tag: "Study",
+    done: false,
+  },
+  { id: "demo-4", name: "Plan the morning", tag: "Personal", done: true },
+  { id: "demo-5", name: "Reply to client feedback", tag: "Work", done: true },
+  { id: "demo-6", name: "Read one chapter", tag: "Study", done: true },
+  { id: "demo-7", name: "Send the weekly update", tag: "Work", done: true },
+  { id: "demo-8", name: "Pick up groceries", tag: "Personal", done: true },
 ];
 const events = [
   ["09:00", "Team standup", "30 min"],
@@ -58,7 +71,7 @@ const initialHabits = [
   "Read for 20 minutes",
   "Stretch",
 ];
-type Task = (typeof sample)[number];
+
 type Dialog = "search" | "task" | "magi" | "delete" | "menu" | null;
 
 function useTimer() {
@@ -84,18 +97,75 @@ function useTimer() {
   return { seconds, end, toggle, reset };
 }
 
-export function Workspace({ embedded = false }: { embedded?: boolean }) {
+export function Workspace({
+  embedded = false,
+  account,
+}: {
+  embedded?: boolean;
+  account?: { id: string; name: string; tasks: Task[] };
+}) {
   const [view, setView] = useState<View>("Overview");
   const [small, setSmall] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
-  const [tasks, setTasks] = useState(sample);
+  const [tasks, setTasks] = useState(account?.tasks ?? sample);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  async function commit(
+    kind: "add" | "edit" | "toggle" | "delete",
+    task: Task,
+  ) {
+    if (busy) return;
+    setFailure("");
+    setBusy(true);
+    try {
+      const saved = account
+        ? await changeTask(account.id, { kind, task })
+        : { ...task, id: task.id || crypto.randomUUID() };
+      if (!saved) {
+        setFailure("Couldn’t save. Refresh and try again.");
+        return;
+      }
+      setTasks((items) =>
+        kind === "delete"
+          ? items.filter((t) => t.id !== saved.id)
+          : kind === "add"
+            ? [saved, ...items]
+            : items.map((t) => (t.id === saved.id ? saved : t)),
+      );
+      if (kind !== "toggle") {
+        if (full && kind !== "delete") go("My tasks");
+        close();
+        setNotice(
+          kind === "delete"
+            ? "Task deleted"
+            : kind === "add"
+              ? "Task added"
+              : "Changes saved",
+        );
+      }
+    } catch {
+      setFailure("Connection interrupted. Refresh to check your changes.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const signOut = (
+    <form action={logout}>
+      <button className="option" aria-label="Log out">
+        <LogOut />
+        <span>Log out</span>
+      </button>
+    </form>
+  );
   const [draft, setDraft] = useState<Task>({
-    id: 0,
+    id: "",
     name: "",
     tag: "Work",
     done: false,
   });
-  const [checked, setChecked] = useState([true, false, true, false]);
+  const [checked, setChecked] = useState(
+    account ? [false, false, false, false] : [true, false, true, false],
+  );
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const [date, setDate] = useState("");
@@ -149,7 +219,8 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
     if (embedded) shell.current?.scrollIntoView({ block: "start" });
   }
   function edit(task?: Task) {
-    setDraft(task || { id: 0, name: "", tag: "Work", done: false });
+    setFailure("");
+    setDraft(task || { id: "", name: "", tag: "Work", done: false });
     setDialog("task");
   }
   const close = () => setDialog(null);
@@ -193,15 +264,16 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
             aria-checked={t.done}
             aria-label={t.name}
             className="tick"
-            onClick={() =>
-              setTasks(
-                tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)),
-              )
-            }
+            disabled={busy}
+            onClick={() => commit("toggle", { ...t, done: !t.done })}
           >
             {t.done && <Check />}
           </button>
-          <button className="task-title" onClick={() => edit(t)}>
+          <button
+            disabled={busy}
+            className="task-title"
+            onClick={() => edit(t)}
+          >
             {t.name}
           </button>
           <span className={"tag " + t.tag}>{t.tag}</span>
@@ -220,13 +292,17 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
         <h3>Schedule</h3>
         <CalendarDays />
       </div>
-      {events.map(([time, name, length]) => (
-        <div className="event" key={time}>
-          <time>{time}</time>
-          <b>{name}</b>
-          <small>{length}</small>
-        </div>
-      ))}
+      {account ? (
+        <p>No events scheduled.</p>
+      ) : (
+        events.map(([time, name, length]) => (
+          <div className="event" key={time}>
+            <time>{time}</time>
+            <b>{name}</b>
+            <small>{length}</small>
+          </div>
+        ))
+      )}
     </section>
   );
   const habits = (
@@ -324,9 +400,10 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
           <AudioLines />
           <span>MAGI</span>
         </button>
+        {account && signOut}
         <div className="side-bottom">
           {embedded ? (
-            <Link href="/dashboard" aria-label="Open demo">
+            <Link href="/demo" aria-label="Open demo">
               <ArrowUpRight />
               <span>Open demo</span>
             </Link>
@@ -349,7 +426,7 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
             <Menu />
           </button>
           {embedded ? (
-            <Link href="/dashboard" className="demo-link">
+            <Link href="/demo" className="demo-link">
               Open demo <ArrowUpRight size={15} />
             </Link>
           ) : (
@@ -360,7 +437,11 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
         <div className="work-head">
           <div>
             <Heading>
-              {full ? view : greeting + ", Alex"}{" "}
+              {full
+                ? view
+                : greeting +
+                  ", " +
+                  (account ? account.name.split(/\s/)[0] : "Alex")}{" "}
               {!full && <Sun className="sunrise" />}
             </Heading>
             <p>{date}</p>
@@ -409,8 +490,12 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
             </div>
           </BlurFade>
         )}
+        {failure && !dialog && <p role="alert">{failure}</p>}
         <p className="demo-note">
-          <Clock3 size={14} /> Demo workspace · Edits reset on reload.
+          <Clock3 size={14} />{" "}
+          {account
+            ? "Tasks sync to your account. Habit checks reset on reload."
+            : "Demo workspace · Edits reset on reload."}
         </p>
       </div>
       {dialog === "menu" && (
@@ -430,7 +515,8 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
             <AudioLines />
             MAGI preview
           </button>
-          <Link className="option" href={embedded ? "/dashboard" : "/"}>
+          {account && signOut}
+          <Link className="option" href={embedded ? "/demo" : "/"}>
             <ArrowUpRight />
             {embedded ? "Open demo" : "Back home"}
           </Link>
@@ -471,21 +557,10 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
             onSubmit={(e) => {
               e.preventDefault();
               if (!draft.name.trim()) return;
-              const item = {
+              void commit(draft.id ? "edit" : "add", {
                 ...draft,
                 name: draft.name.trim(),
-                id: draft.id || Date.now(),
-              };
-              setTasks(
-                draft.id
-                  ? tasks.map((t) => (t.id === item.id ? item : t))
-                  : [item, ...tasks],
-              );
-              if (full) go("My tasks");
-              close();
-              setNotice(
-                draft.id ? "Changes saved in demo" : "Task added to demo",
-              );
+              });
             }}
           >
             <label>
@@ -512,7 +587,8 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
                 ))}
               </select>
             </label>
-            <p>Sample workspace. Changes reset on reload.</p>
+            {!account && <p>Sample workspace. Changes reset on reload.</p>}
+            {failure && <p role="alert">{failure}</p>}
             <div className="actions">
               {!!draft.id && (
                 <Button
@@ -525,7 +601,7 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
                   Delete
                 </Button>
               )}
-              <Button disabled={!draft.name.trim()}>
+              <Button disabled={busy || !draft.name.trim()}>
                 {draft.id ? "Save changes" : "Add task"}
               </Button>
             </div>
@@ -535,17 +611,12 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
       {dialog === "delete" && (
         <Modal title="Delete task?" close={close}>
           <p>{draft.name}</p>
+          {failure && <p role="alert">{failure}</p>}
           <div className="actions">
             <Button variant="outline" onClick={() => edit(draft)}>
               Cancel
             </Button>
-            <Button
-              onClick={() => {
-                setTasks(tasks.filter((t) => t.id !== draft.id));
-                close();
-                setNotice("Task deleted");
-              }}
-            >
+            <Button disabled={busy} onClick={() => commit("delete", draft)}>
               Delete task
             </Button>
           </div>
