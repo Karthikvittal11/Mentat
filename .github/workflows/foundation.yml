@@ -2,7 +2,7 @@ name: Foundation
 on:
   pull_request:
   push:
-    branches: [testing, main]
+    branches: [main]
 permissions:
   contents: read
 jobs:

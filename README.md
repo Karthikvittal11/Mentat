@@ -11,9 +11,7 @@ Try the public [sample workspace](http://localhost:3000/demo) or [sign in](http:
 
 ## Branch workflow
 
-Use `testing` for edits and discussion. Test account flows and database migrations against `mentat-dev`. Open a draft pull request from `testing` to `main` when a change is ready to discuss. Pushes to `testing` run the Foundation workflow.
-
-After the checks pass and the release scope is approved, merge the pull request into `main`. Deploy the reviewed commit to Render and apply its finalized Supabase settings and migrations to `mentat-prod`. Provider settings are managed separately from Git.
+Develop and release from `main`. Each push runs the Foundation workflow. Test account flows and database migrations with `mentat-dev`. Deploy a verified commit to Render and apply its finalized Supabase settings and migrations to `mentat-prod`. Provider settings are managed separately from Git.
 
 ## Run it locally
 
