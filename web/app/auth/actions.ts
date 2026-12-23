@@ -5,7 +5,7 @@ import { client, configured, origin, requireUser } from "../lib/supabase";
 
 const unavailable = "Sign-in is temporarily unavailable. Try again later.";
 const checkMail =
-  "Check your inbox. If eligible, you’ll receive a link. Open it in this browser.";
+  "Check your inbox. If eligible, you’ll receive a confirmation email. You can open its link in this browser or enter its code here.";
 const field = (form: FormData, key: string) => String(form.get(key) ?? "");
 export async function authenticate(
   mode: string,
@@ -41,6 +41,15 @@ export async function authenticate(
   const email = field(form, "email").trim();
   if (email.length > 254 || !/^\S+@[^@\s]+\.[^@\s]+$/.test(email))
     return "Enter a valid email address.";
+  if (mode === "verify") {
+    const token = field(form, "token").trim();
+    if (!/^\d{6}$/.test(token))
+      return "Enter the six digit code from your email.";
+    const { error } = await db.auth.verifyOtp({ email, token, type: "email" });
+    if (error)
+      return "That code is invalid or expired. Request a new confirmation email.";
+    redirect("/dashboard");
+  }
   if (mode === "forgot" || mode === "resend") {
     const { error } =
       mode === "resend"
@@ -52,12 +61,15 @@ export async function authenticate(
         : await db.auth.resetPasswordForEmail(email, {
             redirectTo: callback + "?flow=recovery",
           });
-    return error &&
+    const deliveryUnavailable =
+      error &&
       (error.code === "email_address_not_authorized" ||
         error.status === 429 ||
-        (error.status ?? 0) >= 500)
-      ? "Email delivery is temporarily unavailable. Please try again later."
-      : checkMail;
+        (error.status ?? 0) >= 500);
+    if (deliveryUnavailable)
+      return "Email delivery is temporarily unavailable. Please try again later.";
+    if (mode === "resend") redirect("/verify-email");
+    return checkMail;
   }
   if (mode === "signup") {
     const name = field(form, "name").trim();
@@ -71,7 +83,7 @@ export async function authenticate(
     if (error && error.code !== "user_already_exists")
       return "Registration failed. Check your details or try again later.";
     if (data.session) redirect("/dashboard");
-    return checkMail;
+    redirect("/verify-email");
   }
   if (mode !== "login" || !password || password.length > 128)
     return "Enter your email and password.";

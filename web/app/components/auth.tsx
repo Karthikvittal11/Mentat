@@ -8,8 +8,13 @@ import { authenticate } from "../auth/actions";
 const copy = {
   resend: [
     "Confirm your email",
-    "Request a fresh confirmation link and open it in this browser.",
-    "Send confirmation link",
+    "Request a fresh confirmation email.",
+    "Send confirmation email",
+  ],
+  verify: [
+    "Verify your email",
+    "If your confirmation email includes a six digit code, enter it here. Otherwise, open its link in this browser.",
+    "Verify email",
   ],
   login: ["Welcome back", "Log in to your private workspace.", "Log in"],
   signup: [
@@ -124,7 +129,24 @@ export function Account({
                   </div>
                 </label>
               )}
-              {mode !== "forgot" && mode !== "resend" && (
+              {mode === "verify" && (
+                <label>
+                  Confirmation code
+                  <div>
+                    <LockKeyhole />
+                    <input
+                      name="token"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]{6}"
+                      maxLength={6}
+                      required
+                    />
+                  </div>
+                </label>
+              )}
+              {mode !== "forgot" && mode !== "resend" && mode !== "verify" && (
                 <label>
                   Password
                   <div>
@@ -174,9 +196,14 @@ export function Account({
               {notice}
             </p>
           )}
-          {(mode === "login" || mode === "signup") && (
+          {(mode === "login" || mode === "signup" || mode === "verify") && (
             <Link href="/resend-confirmation" className="auth-link">
               Resend confirmation email
+            </Link>
+          )}
+          {(mode === "login" || mode === "signup") && (
+            <Link href="/verify-email" className="auth-link block mt-2">
+              Have a confirmation code?
             </Link>
           )}
           <p className="switch-account">
