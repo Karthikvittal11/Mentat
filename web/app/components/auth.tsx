@@ -8,12 +8,12 @@ import { authenticate } from "../auth/actions";
 const copy = {
   resend: [
     "Confirm your email",
-    "Request a fresh confirmation email.",
+    "Request a fresh confirmation email. Already confirmed? Log in instead; confirmed accounts won’t receive another confirmation email.",
     "Send confirmation email",
   ],
   verify: [
     "Verify your email",
-    "If your confirmation email includes a six digit code, enter it here. Otherwise, open its link in this browser.",
+    "If your confirmation email includes a six digit code, enter it here. Otherwise, open its link in this browser. Already confirmed? Log in instead.",
     "Verify email",
   ],
   login: ["Welcome back", "Log in to your private workspace.", "Log in"],
