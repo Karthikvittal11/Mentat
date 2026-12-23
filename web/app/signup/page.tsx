@@ -13,6 +13,7 @@ export default async function Page({
       enabled={configured()}
       teamOnly={process.env.AUTH_EMAIL_MODE !== "public"}
       google={process.env.GOOGLE_AUTH_ENABLED === "true"}
+      otpEnabled={process.env.AUTH_EMAIL_OTP_ENABLED === "true"}
     />
   );
 }

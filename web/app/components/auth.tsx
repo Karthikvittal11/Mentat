@@ -40,6 +40,10 @@ const messages = new Map([
     "This link expired or was opened in another browser. Request a new link.",
   ],
   ["logout", "You’re logged out."],
+  [
+    "code-unavailable",
+    "This site currently uses confirmation links. Open the link from your email to verify your account.",
+  ],
 ]);
 export function Account({
   mode,
@@ -47,12 +51,14 @@ export function Account({
   message,
   enabled = true,
   teamOnly = false,
+  otpEnabled = false,
 }: {
   mode: keyof typeof copy;
   google?: boolean;
   message?: string;
   enabled?: boolean;
   teamOnly?: boolean;
+  otpEnabled?: boolean;
 }) {
   const [state, action, pending] = useActionState(
     authenticate.bind(null, mode),
@@ -201,7 +207,7 @@ export function Account({
               Resend confirmation email
             </Link>
           )}
-          {(mode === "login" || mode === "signup") && (
+          {otpEnabled && (mode === "login" || mode === "signup") && (
             <Link href="/verify-email" className="auth-link block mt-2">
               Have a confirmation code?
             </Link>

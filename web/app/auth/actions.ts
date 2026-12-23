@@ -4,8 +4,10 @@ import { redirect } from "next/navigation";
 import { client, configured, origin, requireUser } from "../lib/supabase";
 
 const unavailable = "Sign-in is temporarily unavailable. Try again later.";
-const checkMail =
-  "Check your inbox. If eligible, you’ll receive a confirmation email. You can open its link in this browser or enter its code here.";
+const confirmationMail = () =>
+  process.env.AUTH_EMAIL_OTP_ENABLED === "true"
+    ? "Check your inbox. If eligible, you’ll receive a confirmation email. Open its link in this browser or enter its code here. Already confirmed? Log in instead."
+    : "Check your inbox. If eligible, you’ll receive a confirmation link. Open it in this browser. Already confirmed? Log in instead.";
 const field = (form: FormData, key: string) => String(form.get(key) ?? "");
 export async function authenticate(
   mode: string,
@@ -42,6 +44,8 @@ export async function authenticate(
   if (email.length > 254 || !/^\S+@[^@\s]+\.[^@\s]+$/.test(email))
     return "Enter a valid email address.";
   if (mode === "verify") {
+    if (process.env.AUTH_EMAIL_OTP_ENABLED !== "true")
+      return "Code verification isn’t enabled here. Use the link in your confirmation email.";
     const token = field(form, "token").trim();
     if (!/^\d{6}$/.test(token))
       return "Enter the six digit code from your email.";
@@ -68,8 +72,11 @@ export async function authenticate(
         (error.status ?? 0) >= 500);
     if (deliveryUnavailable)
       return "Email delivery is temporarily unavailable. Please try again later.";
-    if (mode === "resend") redirect("/verify-email");
-    return checkMail;
+    if (mode === "resend" && process.env.AUTH_EMAIL_OTP_ENABLED === "true")
+      redirect("/verify-email");
+    return mode === "resend"
+      ? confirmationMail()
+      : "Check your inbox. If eligible, you’ll receive a password reset link.";
   }
   if (mode === "signup") {
     const name = field(form, "name").trim();
@@ -83,7 +90,9 @@ export async function authenticate(
     if (error && error.code !== "user_already_exists")
       return "Registration failed. Check your details or try again later.";
     if (data.session) redirect("/dashboard");
-    redirect("/verify-email");
+    if (process.env.AUTH_EMAIL_OTP_ENABLED === "true")
+      redirect("/verify-email");
+    return confirmationMail();
   }
   if (mode !== "login" || !password || password.length > 128)
     return "Enter your email and password.";

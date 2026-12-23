@@ -20,6 +20,7 @@ export default async function Page({
       message={(await searchParams).message}
       enabled={configured()}
       google={process.env.GOOGLE_AUTH_ENABLED === "true"}
+      otpEnabled={process.env.AUTH_EMAIL_OTP_ENABLED === "true"}
     />
   );
 }
