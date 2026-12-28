@@ -1,6 +1,12 @@
 "use server";
 import { requireUser } from "../lib/supabase";
-export type Task = { id: string; name: string; tag: string; done: boolean };
+export type Task = {
+  id: string;
+  name: string;
+  tag: string;
+  done: boolean;
+  due_date: string | null;
+};
 type Change = { kind: "add" | "edit" | "toggle" | "delete"; task: Task };
 export async function changeTask(owner: string, change: Change) {
   const { db, user } = await requireUser(true);
@@ -12,7 +18,12 @@ export async function changeTask(owner: string, change: Change) {
     !task.name.trim() ||
     task.name.length > 90 ||
     !["Work", "Personal", "Study"].includes(task.tag) ||
-    typeof task.done !== "boolean"
+    typeof task.done !== "boolean" ||
+    (task.due_date !== null &&
+      (typeof task.due_date !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(task.due_date) ||
+        Number.isNaN(Date.parse(task.due_date)) ||
+        new Date(task.due_date).toISOString().slice(0, 10) !== task.due_date))
   )
     return null;
   if (
@@ -20,7 +31,11 @@ export async function changeTask(owner: string, change: Change) {
     (typeof task.id !== "string" || !/^[0-9a-f-]{36}$/i.test(task.id))
   )
     return null;
-  const fields = { name: task.name.trim(), tag: task.tag };
+  const fields = {
+    name: task.name.trim(),
+    tag: task.tag,
+    due_date: task.due_date,
+  };
   const table = db.from("tasks");
   const query =
     kind === "add"
@@ -34,6 +49,8 @@ export async function changeTask(owner: string, change: Change) {
               .eq("user_id", user.id)
           : null;
   if (!query) return null;
-  const { data, error } = await query.select("id,name,tag,done").single<Task>();
+  const { data, error } = await query
+    .select("id,name,tag,done,due_date")
+    .single<Task>();
   return error ? null : data;
 }

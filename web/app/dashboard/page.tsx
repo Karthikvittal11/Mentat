@@ -28,7 +28,7 @@ export default async function Dashboard({
   }
   const { data: tasks, error } = await db
     .from("tasks")
-    .select("id,name,tag,done")
+    .select("id,name,tag,done,due_date")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .order("id")

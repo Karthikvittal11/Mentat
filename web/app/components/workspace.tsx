@@ -40,25 +40,63 @@ const tools = {
 };
 type View = keyof typeof tools;
 const views = Object.keys(tools) as View[];
-const sample = [
-  { id: "demo-1", name: "Review design mockups", tag: "Work", done: false },
+const sample: Task[] = [
+  {
+    id: "demo-1",
+    name: "Review design mockups",
+    tag: "Work",
+    done: false,
+    due_date: null,
+  },
   {
     id: "demo-2",
     name: "Book a dentist appointment",
     tag: "Personal",
     done: false,
+    due_date: null,
   },
   {
     id: "demo-3",
     name: "Finish the TypeScript lesson",
     tag: "Study",
     done: false,
+    due_date: null,
   },
-  { id: "demo-4", name: "Plan the morning", tag: "Personal", done: true },
-  { id: "demo-5", name: "Reply to client feedback", tag: "Work", done: true },
-  { id: "demo-6", name: "Read one chapter", tag: "Study", done: true },
-  { id: "demo-7", name: "Send the weekly update", tag: "Work", done: true },
-  { id: "demo-8", name: "Pick up groceries", tag: "Personal", done: true },
+  {
+    id: "demo-4",
+    name: "Plan the morning",
+    tag: "Personal",
+    done: true,
+    due_date: null,
+  },
+  {
+    id: "demo-5",
+    name: "Reply to client feedback",
+    tag: "Work",
+    done: true,
+    due_date: null,
+  },
+  {
+    id: "demo-6",
+    name: "Read one chapter",
+    tag: "Study",
+    done: true,
+    due_date: null,
+  },
+  {
+    id: "demo-7",
+    name: "Send the weekly update",
+    tag: "Work",
+    done: true,
+    due_date: null,
+  },
+  {
+    id: "demo-8",
+    name: "Pick up groceries",
+    tag: "Personal",
+    done: true,
+    due_date: null,
+  },
 ];
 const events = [
   ["09:00", "Team standup", "30 min"],
@@ -162,6 +200,7 @@ export function Workspace({
     name: "",
     tag: "Work",
     done: false,
+    due_date: null,
   });
   const [checked, setChecked] = useState(
     account ? [false, false, false, false] : [true, false, true, false],
@@ -220,7 +259,9 @@ export function Workspace({
   }
   function edit(task?: Task) {
     setFailure("");
-    setDraft(task || { id: "", name: "", tag: "Work", done: false });
+    setDraft(
+      task || { id: "", name: "", tag: "Work", done: false, due_date: null },
+    );
     setDialog("task");
   }
   const close = () => setDialog(null);
@@ -277,6 +318,11 @@ export function Workspace({
             {t.name}
           </button>
           <span className={"tag " + t.tag}>{t.tag}</span>
+          {t.due_date && (
+            <time dateTime={t.due_date} className="task-due">
+              Due {t.due_date}
+            </time>
+          )}
         </div>
       ))}
       {!tasks.length && <p>Your list is clear. Add a task to plan your day.</p>}
@@ -586,6 +632,17 @@ export function Workspace({
                   <option key={t}>{t}</option>
                 ))}
               </select>
+            </label>
+            <label>
+              Due date (optional)
+              <input
+                className="field"
+                type="date"
+                value={draft.due_date ?? ""}
+                onChange={(e) =>
+                  setDraft({ ...draft, due_date: e.target.value || null })
+                }
+              />
             </label>
             {!account && <p>Sample workspace. Changes reset on reload.</p>}
             {failure && <p role="alert">{failure}</p>}
