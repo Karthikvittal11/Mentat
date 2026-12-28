@@ -9,6 +9,13 @@ const confirmationMail = () =>
     ? "Check your inbox. If eligible, you’ll receive a confirmation email. Open its link in this browser or enter its code here. Already confirmed? Log in instead."
     : "Check your inbox. If eligible, you’ll receive a confirmation link. Open it in this browser. Already confirmed? Log in instead.";
 const field = (form: FormData, key: string) => String(form.get(key) ?? "");
+const emailDeliveryUnavailable = (
+  error: { code?: string; status?: number } | null,
+) =>
+  !!error &&
+  (error.code === "email_address_not_authorized" ||
+    error.status === 429 ||
+    (error.status ?? 0) >= 500);
 export async function authenticate(
   mode: string,
   _previous: string,
@@ -65,12 +72,7 @@ export async function authenticate(
         : await db.auth.resetPasswordForEmail(email, {
             redirectTo: callback + "?flow=recovery",
           });
-    const deliveryUnavailable =
-      error &&
-      (error.code === "email_address_not_authorized" ||
-        error.status === 429 ||
-        (error.status ?? 0) >= 500);
-    if (deliveryUnavailable)
+    if (emailDeliveryUnavailable(error))
       return "Email delivery is temporarily unavailable. Please try again later.";
     if (mode === "resend" && process.env.AUTH_EMAIL_OTP_ENABLED === "true")
       redirect("/verify-email");
@@ -87,6 +89,8 @@ export async function authenticate(
       password,
       options: { emailRedirectTo: callback, data: { display_name: name } },
     });
+    if (emailDeliveryUnavailable(error))
+      return "Confirmation email delivery is unavailable right now. Please try again later. Early access emails may be limited to the project team.";
     if (error && error.code !== "user_already_exists")
       return "Registration failed. Check your details or try again later.";
     if (data.session) redirect("/dashboard");
