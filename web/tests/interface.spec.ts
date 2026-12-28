@@ -46,6 +46,67 @@ test("demo tasks, search and focus session", async ({ page }) => {
   await page.getByLabel("Reset timer").click();
   await expect(page.locator(".time")).toHaveText("25:00");
 });
+test("task priorities, filters, deadlines and today stats", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await page.locator(".work-head p").filter({ hasText: /,/ }).waitFor();
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
+  await page.getByText("New task").click();
+  await page.getByLabel("Task name").fill("Priority demo");
+  await page.getByLabel("Category", { exact: true }).selectOption("Study");
+  await page.getByLabel("Priority", { exact: true }).selectOption("High");
+  await page.getByLabel("Due date (optional)").fill(today);
+  await page.getByRole("dialog").getByText("Add task").click();
+  const progress = page.getByRole("progressbar");
+  await expect(progress).toHaveAttribute("aria-valuenow", "56");
+  const stats = page.locator(".today-stats");
+  const due = stats.locator(".stat", { hasText: "Due today" }).locator("dd");
+  const completed = stats
+    .locator(".stat", { hasText: "Done today" })
+    .locator("dd");
+  await expect(due).toHaveText("1");
+  await expect(completed).toHaveText("0");
+  const box = page.getByRole("checkbox", { name: "Priority demo" });
+  await box.click();
+  await expect(completed).toHaveText("1");
+  await expect(progress).toHaveAttribute("aria-valuenow", "67");
+  await box.click();
+  await expect(completed).toHaveText("0");
+  await expect(progress).toHaveAttribute("aria-valuenow", "56");
+  await expect(page.getByText("Due " + today)).toBeVisible();
+  await page.getByRole("button", { name: "My tasks", exact: true }).click();
+  await page.getByLabel("Search tasks").fill("priority");
+  await page.getByLabel("Category filter").selectOption("Study");
+  await page.getByLabel("Priority filter").selectOption("High");
+  await page.getByLabel("Status filter").selectOption("Open");
+  await expect(box).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: "Review design mockups" }),
+  ).toHaveCount(0);
+  await page.getByLabel("Status filter").selectOption("Done");
+  await expect(box).toHaveCount(0);
+  await page.getByLabel("Status filter").selectOption("All");
+  await page.getByLabel("Priority filter").selectOption("All");
+  await page.getByText("Priority demo", { exact: true }).click();
+  await expect(page.getByLabel("Category", { exact: true })).toHaveValue(
+    "Study",
+  );
+  await expect(page.getByLabel("Priority", { exact: true })).toHaveValue(
+    "High",
+  );
+  await expect(page.getByLabel("Due date (optional)")).toHaveValue(today);
+  await page.getByLabel("Priority", { exact: true }).selectOption("Low");
+  await page.getByText("Save changes").click();
+  await expect(box).toBeVisible();
+  await page.getByText("Priority demo", { exact: true }).click();
+  await expect(page.getByLabel("Priority", { exact: true })).toHaveValue(
+    "Low",
+  );
+});
 test("mobile navigation and habit toggling", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");

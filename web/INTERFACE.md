@@ -9,7 +9,7 @@
 | MNT-015 | app/layout.tsx and components/ui.tsx | Switch between light, dark and system appearance. Confirm the choice survives reload. |
 | MNT-016 | app/workspace.css | Test a narrow viewport and navigate the workspace using the menu. |
 
-Use /demo for sample data and /dashboard for the signed-in workspace.
+Use /demo for sample data and /dashboard for the signed-in workspace. The demo covers task categories, priorities, due dates, combined filters and Today statistics. Signed-in users can edit their display name from the sidebar or workspace menu.
 
 ## Component provenance
 
@@ -26,4 +26,4 @@ npx playwright install chromium
 npm test
 ```
 
-Set CHROMIUM_PATH to use an existing Chromium executable. Set PLAYWRIGHT_BASE_URL to target a different local port. The suite covers navigation, guest interactions, appearance persistence, account previews, horizontal overflow and automated accessibility rules. Manually check focus order, zoom and screen reader behavior before a public release.
+Set CHROMIUM_PATH to use an existing Chromium executable. Set PLAYWRIGHT_BASE_URL to target a different local port. The suite covers navigation, guest interactions, appearance persistence, task priorities, filters, today statistics, recovery callback errors, login loop protection, horizontal overflow and automated accessibility rules. Set TEST_ACCOUNT_EMAIL and TEST_ACCOUNT_PASSWORD for a disposable confirmed test user to run the account lifecycle, registration and recovery checks. Manually check focus order, zoom and screen reader behavior before a public release.

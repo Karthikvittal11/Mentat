@@ -2,6 +2,7 @@ import "server-only";
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { isVerifiedUser, loginRedirect } from "./auth-routing";
 
 export function origin() {
   const site =
@@ -57,7 +58,14 @@ export async function requireUser(writable = false) {
     data: { user },
     error,
   } = await db.auth.getUser();
-  if (error || !user || !user.email_confirmed_at || user.is_anonymous)
-    redirect("/login");
+  if (error || !isVerifiedUser(user)) {
+    const hadSession = (await cookies())
+      .getAll()
+      .some(
+        ({ name }) =>
+          name.includes("-auth-token") && !name.includes("-code-verifier"),
+      );
+    redirect(loginRedirect(hadSession));
+  }
   return { db, user };
 }

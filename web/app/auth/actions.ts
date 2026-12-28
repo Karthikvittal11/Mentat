@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { client, configured, origin, requireUser } from "../lib/supabase";
+import { allowAddress } from "../lib/rate-limit";
 
 const unavailable = "Sign-in is temporarily unavailable. Try again later.";
 const confirmationMail = () =>
@@ -21,6 +22,8 @@ export async function authenticate(
   _previous: string,
   form: FormData,
 ) {
+  if (!(await allowAddress("auth", 10)))
+    return "Too many attempts. Please wait a minute and try again.";
   if (!configured()) return unavailable;
   const db = await client(true);
   const callback = origin() + "/auth/callback";

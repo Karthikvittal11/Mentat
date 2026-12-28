@@ -247,10 +247,94 @@
   width: 13px !important;
   height: 13px !important;
 }
+.task-row {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
 .task-title {
   text-align: left;
   overflow-wrap: anywhere;
   font-weight: 470;
+  flex: 1 1 110px;
+  min-width: 0;
+}
+.task-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.task-meta .tag {
+  margin-left: 0;
+}
+.task-due {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.priority {
+  border-radius: 7px;
+  font-size: 11px;
+  padding: 3px 8px;
+  font-weight: 550;
+}
+.priority.Low {
+  color: #4d5566;
+  background: #eef0f4;
+}
+.priority.Medium {
+  color: #1f5f99;
+  background: #e2f0fb;
+}
+.priority.High {
+  color: #9a3b12;
+  background: #ffe7d6;
+}
+.dark .priority.Low {
+  color: #d7dbe6;
+  background: #2c2f3a;
+}
+.dark .priority.Medium {
+  color: #b9dcff;
+  background: #1e3348;
+}
+.dark .priority.High {
+  color: #ffc7a8;
+  background: #4a2a17;
+}
+.task-filters {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.task-filters .field {
+  margin: 0;
+  padding: 9px 10px;
+  font-size: 13px;
+  min-width: 0;
+}
+.today-stats dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.today-stats .stat {
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 10px 6px;
+}
+.today-stats dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.today-stats dd {
+  font-size: 20px;
+  font-weight: 600;
+  margin-top: 2px;
 }
 .finished .task-title {
   color: var(--muted);
@@ -486,8 +570,12 @@
   .view-all {
     font-size: 11px;
   }
-  .tag {
+  .tag,
+  .priority {
     padding: 3px 5px;
+  }
+  .task-filters {
+    grid-template-columns: 1fr 1fr;
   }
   .compact-nav {
     margin-bottom: 17px;
@@ -527,7 +615,8 @@
 .work-head > div {
   min-width: 0;
 }
-.workspace aside form .option {
+.workspace aside form .option,
+.workspace aside .profile-edit {
   font-size: 14px;
   gap: 10px;
 }

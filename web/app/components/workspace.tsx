@@ -1,6 +1,11 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { changeTask, type Task } from "../dashboard/actions";
+import {
+  changeTask,
+  updateProfile,
+  type Priority,
+  type Task,
+} from "../dashboard/actions";
 import { logout } from "../auth/actions";
 import { LogOut } from "lucide-react";
 import Link from "next/link";
@@ -28,6 +33,7 @@ import {
   Timer,
   Trash2,
   House,
+  UserRound,
 } from "lucide-react";
 import { Button, Logo, ThemePicker, Modal, ProgressRing, BlurFade } from "./ui";
 
@@ -40,6 +46,7 @@ const tools = {
 };
 type View = keyof typeof tools;
 const views = Object.keys(tools) as View[];
+const priorityOptions: Priority[] = ["Low", "Medium", "High"];
 const sample: Task[] = [
   {
     id: "demo-1",
@@ -47,6 +54,7 @@ const sample: Task[] = [
     tag: "Work",
     done: false,
     due_date: null,
+    priority: "High",
   },
   {
     id: "demo-2",
@@ -54,6 +62,7 @@ const sample: Task[] = [
     tag: "Personal",
     done: false,
     due_date: null,
+    priority: "Medium",
   },
   {
     id: "demo-3",
@@ -61,6 +70,7 @@ const sample: Task[] = [
     tag: "Study",
     done: false,
     due_date: null,
+    priority: "Low",
   },
   {
     id: "demo-4",
@@ -68,6 +78,7 @@ const sample: Task[] = [
     tag: "Personal",
     done: true,
     due_date: null,
+    priority: "Low",
   },
   {
     id: "demo-5",
@@ -75,6 +86,7 @@ const sample: Task[] = [
     tag: "Work",
     done: true,
     due_date: null,
+    priority: "High",
   },
   {
     id: "demo-6",
@@ -82,6 +94,7 @@ const sample: Task[] = [
     tag: "Study",
     done: true,
     due_date: null,
+    priority: "Low",
   },
   {
     id: "demo-7",
@@ -89,6 +102,7 @@ const sample: Task[] = [
     tag: "Work",
     done: true,
     due_date: null,
+    priority: "Medium",
   },
   {
     id: "demo-8",
@@ -96,8 +110,12 @@ const sample: Task[] = [
     tag: "Personal",
     done: true,
     due_date: null,
+    priority: "Medium",
   },
 ];
+function localDate(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 const events = [
   ["09:00", "Team standup", "30 min"],
   ["11:30", "Product review", "45 min"],
@@ -110,7 +128,14 @@ const initialHabits = [
   "Stretch",
 ];
 
-type Dialog = "search" | "task" | "magi" | "delete" | "menu" | null;
+type Dialog =
+  | "search"
+  | "task"
+  | "magi"
+  | "delete"
+  | "menu"
+  | "profile"
+  | null;
 
 function useTimer() {
   const [end, setEnd] = useState<number | null>(null);
@@ -201,6 +226,7 @@ export function Workspace({
     tag: "Work",
     done: false,
     due_date: null,
+    priority: "Medium",
   });
   const [checked, setChecked] = useState(
     account ? [false, false, false, false] : [true, false, true, false],
@@ -208,12 +234,22 @@ export function Workspace({
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const [date, setDate] = useState("");
+  const [today, setToday] = useState("");
   const [greeting, setGreeting] = useState("Good morning");
+  const [displayName, setDisplayName] = useState(account?.name ?? "Alex");
+  const [profileName, setProfileName] = useState(account?.name ?? "");
+  const [filters, setFilters] = useState({
+    text: "",
+    tag: "All",
+    status: "All",
+    priority: "All",
+  });
   const shell = useRef<HTMLDivElement>(null);
   const timer = useTimer();
   useEffect(() => {
     function updateClock() {
       const date = new Date();
+      setToday(localDate(date));
       setDate(
         date.toLocaleDateString("en-US", {
           weekday: "long",
@@ -260,14 +296,44 @@ export function Workspace({
   function edit(task?: Task) {
     setFailure("");
     setDraft(
-      task || { id: "", name: "", tag: "Work", done: false, due_date: null },
+      task
+        ? { ...task, priority: task.priority ?? "Medium" }
+        : {
+            id: "",
+            name: "",
+            tag: "Work",
+            done: false,
+            due_date: null,
+            priority: "Medium",
+          },
     );
     setDialog("task");
+  }
+  function openProfile() {
+    setFailure("");
+    setProfileName(displayName);
+    setDialog("profile");
   }
   const close = () => setDialog(null);
   const Heading = embedded ? "h2" : "h1";
   const full = view !== "Overview";
   const done = tasks.filter((t) => t.done).length;
+  const filteredTasks = tasks.filter((t) => {
+    const priority = t.priority ?? "Medium";
+    return (
+      t.name.toLowerCase().includes(filters.text.trim().toLowerCase()) &&
+      (filters.tag === "All" || t.tag === filters.tag) &&
+      (filters.status === "All" ||
+        (filters.status === "Done" ? t.done : !t.done)) &&
+      (filters.priority === "All" || priority === filters.priority)
+    );
+  });
+  const visibleTasks = full ? filteredTasks : tasks;
+  const dueToday = today ? tasks.filter((t) => t.due_date === today) : [];
+  const doneToday = dueToday.filter((t) => t.done).length;
+  const overdue = today
+    ? tasks.filter((t) => t.due_date && t.due_date < today && !t.done).length
+    : 0;
   const nav = (
     <nav aria-label="Workspace">
       {views.map((v) => {
@@ -298,7 +364,52 @@ export function Workspace({
           </button>
         )}
       </div>
-      {tasks.slice(0, full ? tasks.length : 4).map((t) => (
+      {full && (
+        <div className="task-filters" role="group" aria-label="Task filters">
+          <input
+            className="field"
+            aria-label="Search tasks"
+            placeholder="Search tasks…"
+            value={filters.text}
+            onChange={(e) => setFilters({ ...filters, text: e.target.value })}
+          />
+          <select
+            className="field"
+            aria-label="Category filter"
+            value={filters.tag}
+            onChange={(e) => setFilters({ ...filters, tag: e.target.value })}
+          >
+            <option>All</option>
+            {["Work", "Personal", "Study"].map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+          <select
+            className="field"
+            aria-label="Status filter"
+            value={filters.status}
+            onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+          >
+            <option>All</option>
+            <option>Open</option>
+            <option>Done</option>
+          </select>
+          <select
+            className="field"
+            aria-label="Priority filter"
+            value={filters.priority}
+            onChange={(e) =>
+              setFilters({ ...filters, priority: e.target.value })
+            }
+          >
+            <option>All</option>
+            {priorityOptions.map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      {visibleTasks.slice(0, full ? visibleTasks.length : 4).map((t) => (
         <div className={"task-row" + (t.done ? " finished" : "")} key={t.id}>
           <button
             role="checkbox"
@@ -317,15 +428,26 @@ export function Workspace({
           >
             {t.name}
           </button>
-          <span className={"tag " + t.tag}>{t.tag}</span>
-          {t.due_date && (
-            <time dateTime={t.due_date} className="task-due">
-              Due {t.due_date}
-            </time>
-          )}
+          <span className="task-meta">
+            <span className={"priority " + (t.priority ?? "Medium")}>
+              {t.priority ?? "Medium"}
+            </span>
+            <span className={"tag " + t.tag}>{t.tag}</span>
+            {t.due_date && (
+              <time dateTime={t.due_date} className="task-due">
+                Due {t.due_date}
+              </time>
+            )}
+          </span>
         </div>
       ))}
-      {!tasks.length && <p>Your list is clear. Add a task to plan your day.</p>}
+      {!visibleTasks.length && (
+        <p>
+          {full
+            ? "No tasks match these filters."
+            : "Your list is clear. Add a task to plan your day."}
+        </p>
+      )}
       <button className="add-inline" onClick={() => edit()}>
         <Plus /> Add task
       </button>
@@ -446,7 +568,19 @@ export function Workspace({
           <AudioLines />
           <span>MAGI</span>
         </button>
-        {account && signOut}
+        {account && (
+          <>
+            <button
+              className="option profile-edit"
+              aria-label="Edit profile"
+              onClick={openProfile}
+            >
+              <UserRound />
+              <span>Edit profile</span>
+            </button>
+            {signOut}
+          </>
+        )}
         <div className="side-bottom">
           {embedded ? (
             <Link href="/demo" aria-label="Open demo">
@@ -485,9 +619,7 @@ export function Workspace({
             <Heading>
               {full
                 ? view
-                : greeting +
-                  ", " +
-                  (account ? account.name.split(/\s/)[0] : "Alex")}{" "}
+                : greeting + ", " + (displayName.split(/\s/)[0] || "Alex")}{" "}
               {!full && <Sun className="sunrise" />}
             </Heading>
             <p>{date}</p>
@@ -518,6 +650,29 @@ export function Workspace({
                     <p>tasks completed</p>
                   </div>
                 </div>
+              </section>
+              <section
+                className="widget today-stats"
+                aria-label="Today’s task statistics"
+              >
+                <div className="widget-head">
+                  <h3>Today</h3>
+                  <CalendarDays />
+                </div>
+                <dl>
+                  <div className="stat">
+                    <dt>Due today</dt>
+                    <dd>{dueToday.length}</dd>
+                  </div>
+                  <div className="stat">
+                    <dt>Done today</dt>
+                    <dd>{doneToday}</dd>
+                  </div>
+                  <div className="stat">
+                    <dt>Overdue</dt>
+                    <dd>{overdue}</dd>
+                  </div>
+                </dl>
               </section>
               {focus}
               {habits}
@@ -561,7 +716,15 @@ export function Workspace({
             <AudioLines />
             MAGI preview
           </button>
-          {account && signOut}
+          {account && (
+            <>
+              <button className="option" onClick={openProfile}>
+                <UserRound />
+                Edit profile
+              </button>
+              {signOut}
+            </>
+          )}
           <Link className="option" href={embedded ? "/demo" : "/"}>
             <ArrowUpRight />
             {embedded ? "Open demo" : "Back home"}
@@ -634,6 +797,20 @@ export function Workspace({
               </select>
             </label>
             <label>
+              Priority
+              <select
+                className="field"
+                value={draft.priority ?? "Medium"}
+                onChange={(e) =>
+                  setDraft({ ...draft, priority: e.target.value as Priority })
+                }
+              >
+                {priorityOptions.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+            <label>
               Due date (optional)
               <input
                 className="field"
@@ -693,6 +870,48 @@ export function Workspace({
             <Timer />
             Open the focus timer
           </button>
+        </Modal>
+      )}
+      {dialog === "profile" && account && (
+        <Modal title="Edit profile" close={close}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (busy || !profileName.trim()) return;
+              setFailure("");
+              setBusy(true);
+              try {
+                const saved = await updateProfile(account.id, profileName);
+                if (!saved) {
+                  setFailure("Couldn’t save your name. Try again.");
+                  return;
+                }
+                setDisplayName(saved.display_name);
+                close();
+                setNotice("Profile updated");
+              } catch {
+                setFailure("Connection interrupted. Try again.");
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <label>
+              Display name
+              <input
+                className="field"
+                autoComplete="name"
+                maxLength={60}
+                value={profileName}
+                onChange={(e) => setProfileName(e.target.value)}
+                required
+              />
+            </label>
+            {failure && <p role="alert">{failure}</p>}
+            <div className="actions">
+              <Button disabled={busy || !profileName.trim()}>Save name</Button>
+            </div>
+          </form>
         </Modal>
       )}
       {notice && (

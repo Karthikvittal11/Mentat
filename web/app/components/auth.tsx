@@ -41,6 +41,14 @@ const messages = new Map([
   ],
   ["logout", "You’re logged out."],
   [
+    "session-expired",
+    "Your session couldn’t be verified. Log in again.",
+  ],
+  [
+    "oauth-cancelled",
+    "Sign-in was cancelled or couldn’t be completed. Try again or use your email.",
+  ],
+  [
     "code-unavailable",
     "This site currently uses confirmation links. Open the link from your email to verify your account.",
   ],
