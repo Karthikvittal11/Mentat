@@ -1,6 +1,8 @@
 # Mentat Sprint 1 beta
 
-The beta includes password registration and login, a private workspace, profile editing, and tasks with due dates, priorities, filters, and Today counts. Google sign-in, email verification, and recovery testing are deferred. The isolated synthetic database restore drill passed; a full hosted export and restore remains open under MNT-040.
+The beta includes password registration and login, a private workspace, profile editing, and tasks with due dates, priorities, filters, and Today counts. Google sign-in, email verification, and recovery testing are deferred. A full hosted database export was restored to an isolated local Supabase stack; row counts and ownership checks passed under MNT-040.
+
+Sprint 1 is closed for the personal beta with 39 stories Done and three stories Deferred: MNT-019, MNT-020, and MNT-021. Deferred stories are not counted as completed.
 
 ## Verified beta build
 
