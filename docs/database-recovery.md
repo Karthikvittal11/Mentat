@@ -12,9 +12,11 @@ Record Auth providers, redirect URLs, and Render environment settings separately
 
 1. Restore into a disposable target using the Supabase guide. Match the source PostgreSQL major version for a full hosted backup drill.
 2. Check that the readiness probe returns `1` and that profile and task constraints, grants, and row-level policies exist.
-3. Compare row counts with the backup inventory. Run `supabase/tests/ownership.sql` against the isolated target and verify that signed-in users can access only their own tasks and profiles.
+3. Compare row counts with the backup inventory. On a local Supabase target, default table grants can remain after the schema import. Check the four privileges in `supabase/tests/ownership.sql`. If they differ from the source, run `supabase/restore/reapply_grants.sql` on the isolated target, then rerun the ownership test. Never use this restore script on the live project as part of a drill.
 4. Record the backup date, restore time, and results. Before a real cutover, test password login, dashboard reload, and task creation against the restored project.
 
 ## Restore drill result
 
-Applied the repository migrations to an isolated PostgreSQL instance in memory using PGlite, inserted a synthetic profile and task, then restored a compressed database snapshot into a fresh instance. The readiness probe, profile, task priority and due date, and account isolation checks passed. The drill used a minimal stand-in for Supabase Auth. A full export and restore of the hosted project still needs verification in a separate Supabase target.
+Applied the repository migrations to an isolated PostgreSQL instance in memory using PGlite, inserted a synthetic profile and task, then restored a compressed database snapshot into a fresh instance. The readiness probe, profile, task priority and due date, and account isolation checks passed. The drill used a minimal stand-in for Supabase Auth.
+
+On 30 December 2026 IST, the owner exported `mentat-dev` roles, schema and data with Supabase CLI 3.8.0 and restored them to a separate local Supabase stack. The restored row counts matched the hosted source: 17 Auth users, 11 profiles and 1 task. RLS was enabled on profiles and tasks. The ownership test reached its grant check but failed because all four tested privileges were broader on the local target (`t|t|t|t`) than on the hosted source (`f|f|f|f`). The local grant repair and final ownership test are pending.
