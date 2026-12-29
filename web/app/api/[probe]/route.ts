@@ -22,6 +22,7 @@ export async function GET(
   } catch {
     /* No upstream errors in public responses. */
   }
+  console.error(JSON.stringify({ event: "api_probe_failed", probe }));
   return Response.json(
     { status: "unavailable" },
     { status: 503, headers: { "Cache-Control": "no-store" } },
