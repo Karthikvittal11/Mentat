@@ -58,7 +58,7 @@ export async function requireUser(writable = false) {
     data: { user },
     error,
   } = await db.auth.getUser();
-  if (error || !isVerifiedUser(user)) {
+  if (error || !user || !isVerifiedUser(user)) {
     const hadSession = (await cookies())
       .getAll()
       .some(
