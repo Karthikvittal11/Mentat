@@ -5,3 +5,4 @@
 !tsconfig.json
 !postcss.config.mjs
 !proxy.ts
+!instrumentation.ts
