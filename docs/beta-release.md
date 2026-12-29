@@ -1,6 +1,12 @@
 # Mentat Sprint 1 beta
 
-The beta includes password registration and login, a private workspace, profile editing, and tasks with due dates, priorities, filters, and Today counts. Google sign-in, email verification, and recovery testing are deferred. The database restore rehearsal remains open because the local Docker runner ran out of disk space.
+The beta includes password registration and login, a private workspace, profile editing, and tasks with due dates, priorities, filters, and Today counts. Google sign-in, email verification, and recovery testing are deferred. The isolated synthetic database restore drill passed; a full hosted export and restore remains open under MNT-040.
+
+## Verified beta build
+
+On 29 December 2026, the live web deployment `dep-dcpveplckfvc73d06q4g` (commit `da9f275`) and API deployment `dep-dcpaqesipgvc73a5u390` were live on Render, both configured from `main`. The web login page, API health, and readiness returned HTTP 200 after the free services warmed up. A disposable account passed registration, logout, password login, private-route redirect, dashboard reload, profile edit persistence, and task creation, filtering, completion, reopening, and deletion. The first signup attempt timed out during a cold start; the immediate repeat passed. This is a beta smoke check, not a load or deliverability test.
+
+Beta URL: https://mentat-web-kv11.onrender.com
 
 ## Release checks
 
