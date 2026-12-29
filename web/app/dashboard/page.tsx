@@ -2,6 +2,8 @@ import { Workspace } from "../components/workspace";
 import { requireUser } from "../lib/supabase";
 import { logout } from "../auth/actions";
 import type { Task } from "./actions";
+// Render has no Supabase credentials at build time. Check sessions per request.
+export const dynamic = "force-dynamic";
 export const metadata = {
   title: "My workspace · Mentat",
   robots: { index: false },
