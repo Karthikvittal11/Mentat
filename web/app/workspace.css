@@ -119,6 +119,19 @@
 .magi {
   color: var(--accent);
 }
+.magi-listener {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+}
+.magi-listener .button {
+  justify-self: start;
+}
+.magi-listener p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
 .side-bottom {
   margin-top: auto;
   gap: 8px;

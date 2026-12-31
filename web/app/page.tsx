@@ -44,7 +44,7 @@ const faq = [
   ],
   [
     "Can I use voice commands?",
-    "MAGI is in development. Today’s preview shows example actions without requesting microphone access.",
+    "MAGI now has a microphone start and stop control. Speech recognition and voice commands are still in development.",
   ],
   [
     "Is there a keyboard shortcut for search?",
@@ -172,9 +172,9 @@ export default function Landing() {
               <Sparkles />
             </div>
             <p>
-              Mentat’s planned voice assistant will turn spoken requests into
-              tasks. For now, open MAGI in the workspace to try sample actions
-              without using a microphone.
+              Open MAGI in the workspace to try its microphone control and
+              sample actions. Speech recognition and spoken task commands are
+              coming next.
             </p>
             <Button asChild className="mt-5">
               <Link href="/demo">

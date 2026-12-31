@@ -36,6 +36,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { Button, Logo, ThemePicker, Modal, ProgressRing, BlurFade } from "./ui";
+import { MicrophoneControl } from "./microphone";
 
 const tools = {
   Overview: LayoutDashboard,
@@ -859,9 +860,10 @@ export function Workspace({
       {dialog === "magi" && (
         <Modal title="MAGI preview" close={close}>
           <p>
-            Voice commands are planned for Sprint 2. Try an example action in
-            the demo.
+            Try the microphone control or use an example action below. Spoken
+            commands are coming next.
           </p>
+          <MicrophoneControl />
           <button className="option" onClick={() => go("My tasks")}>
             <CheckCircle2 />
             Show my tasks
