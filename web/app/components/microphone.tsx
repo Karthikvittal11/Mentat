@@ -24,17 +24,28 @@ type RecognitionWindow = Window & {
   SpeechRecognition?: new () => Recognition;
   webkitSpeechRecognition?: new () => Recognition;
 };
+type CompletionChoice = { id: string; label: string };
+export type CompletionResult = {
+  message: string;
+  choices?: CompletionChoice[];
+};
 
 export function MicrophoneControl({
   onCreateTask,
+  onCompleteTask,
 }: {
   onCreateTask?: (title: string) => Promise<string>;
+  onCompleteTask?: (
+    title: string,
+    selectedId?: string,
+  ) => Promise<CompletionResult>;
 }) {
   const [phase, setPhase] = useState<"idle" | "listening">("idle");
   const [message, setMessage] = useState("");
   const [transcript, setTranscript] = useState("");
   const [submitted, setSubmitted] = useState("");
   const [response, setResponse] = useState("");
+  const [choices, setChoices] = useState<CompletionChoice[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [supported, setSupported] = useState(true);
@@ -120,6 +131,7 @@ export function MicrophoneControl({
     };
     setSubmitted("");
     setResponse("");
+    setChoices([]);
     setTranscript("");
     setMessage("Listening. Say a short test phrase.");
     try {
@@ -129,6 +141,37 @@ export function MicrophoneControl({
     } catch {
       setMessage("Couldn’t start speech recognition. Please try again.");
       setPhase("idle");
+    }
+  }
+
+  async function runCommand(input: string, selectedId?: string) {
+    if (!input || submittingRef.current || phase === "listening") return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setSubmitted(input);
+    setChoices([]);
+    const intent = recognizeCommand(input);
+    try {
+      if (intent.kind === "create" && onCreateTask) {
+        setResponse(await onCreateTask(intent.title));
+      } else if (intent.kind === "create") {
+        setResponse("Sign in to create a private task.");
+      } else if (intent.kind === "complete" && onCompleteTask) {
+        const result = await onCompleteTask(intent.title, selectedId);
+        setResponse(result.message);
+        setChoices(result.choices ?? []);
+      } else if (intent.kind === "complete") {
+        setResponse("Sign in to complete a private task.");
+      } else {
+        setResponse(commandResponse(input));
+      }
+    } catch {
+      setResponse(
+        "Couldn’t update the task. Check your tasks before trying again.",
+      );
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   }
 
@@ -151,30 +194,9 @@ export function MicrophoneControl({
             "Your microphone stays off until you start it. Browser speech recognition may process audio using your browser’s speech service."}
       </p>
       <form
-        onSubmit={async (event) => {
+        onSubmit={(event) => {
           event.preventDefault();
-          const input = transcript.trim();
-          if (phase === "listening" || !input || submittingRef.current) return;
-          submittingRef.current = true;
-          setSubmitting(true);
-          setSubmitted(input);
-          const intent = recognizeCommand(input);
-          try {
-            if (intent.kind === "create" && onCreateTask) {
-              setResponse(await onCreateTask(intent.title));
-            } else if (intent.kind === "create") {
-              setResponse("Sign in to create a private task.");
-            } else {
-              setResponse(commandResponse(input));
-            }
-          } catch {
-            setResponse(
-              "Couldn’t save the task. Check your tasks before trying again.",
-            );
-          } finally {
-            submittingRef.current = false;
-            setSubmitting(false);
-          }
+          void runCommand(transcript.trim());
         }}
       >
         <label htmlFor="speech-transcript">
@@ -197,6 +219,7 @@ export function MicrophoneControl({
             setTranscript(event.target.value);
             setSubmitted("");
             setResponse("");
+            setChoices([]);
           }}
         />
         <p>
@@ -214,6 +237,21 @@ export function MicrophoneControl({
         <>
           <p aria-label="Submitted transcript">{submitted}</p>
           <SpokenResponse key={`${submitted}:${response}`} text={response} />
+          {choices.length > 0 && (
+            <div role="group" aria-label="Matching tasks">
+              {choices.map((choice) => (
+                <Button
+                  key={choice.id}
+                  type="button"
+                  variant="outline"
+                  disabled={submitting}
+                  onClick={() => void runCommand(submitted, choice.id)}
+                >
+                  {choice.label}
+                </Button>
+              ))}
+            </div>
+          )}
         </>
       )}
     </div>
