@@ -129,14 +129,7 @@ const initialHabits = [
   "Stretch",
 ];
 
-type Dialog =
-  | "search"
-  | "task"
-  | "magi"
-  | "delete"
-  | "menu"
-  | "profile"
-  | null;
+type Dialog = "search" | "task" | "magi" | "delete" | "menu" | "profile" | null;
 
 function useTimer() {
   const [end, setEnd] = useState<number | null>(null);
@@ -860,8 +853,8 @@ export function Workspace({
       {dialog === "magi" && (
         <Modal title="MAGI preview" close={close}>
           <p>
-            Try the microphone control or use an example action below. Spoken
-            commands are coming next.
+            Try speech recognition with a short phrase. Commands are coming in
+            the next stories.
           </p>
           <MicrophoneControl />
           <button className="option" onClick={() => go("My tasks")}>

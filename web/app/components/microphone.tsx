@@ -4,66 +4,115 @@ import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff } from "lucide-react";
 import { Button } from "./ui";
 
-type Phase = "idle" | "requesting" | "listening";
+type RecognitionResult = { isFinal: boolean; 0: { transcript: string } };
+type RecognitionEvent = { results: ArrayLike<RecognitionResult> };
+type RecognitionError = { error: string };
+type Recognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: RecognitionEvent) => void) | null;
+  onerror: ((event: RecognitionError) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+};
+type RecognitionWindow = Window & {
+  SpeechRecognition?: new () => Recognition;
+  webkitSpeechRecognition?: new () => Recognition;
+};
 
 export function MicrophoneControl() {
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [error, setError] = useState("");
-  const stream = useRef<MediaStream | null>(null);
-  const mounted = useRef(true);
+  const [phase, setPhase] = useState<"idle" | "listening">("idle");
+  const [message, setMessage] = useState("");
+  const [transcript, setTranscript] = useState("");
+  const [supported, setSupported] = useState(true);
+  const recognition = useRef<Recognition | null>(null);
 
   useEffect(() => {
-    mounted.current = true;
+    const browser = window as RecognitionWindow;
+    const check = window.setTimeout(
+      () =>
+        setSupported(
+          Boolean(browser.SpeechRecognition || browser.webkitSpeechRecognition),
+        ),
+      0,
+    );
     return () => {
-      mounted.current = false;
-      stream.current?.getTracks().forEach((track) => track.stop());
-      stream.current = null;
+      window.clearTimeout(check);
+      const active = recognition.current;
+      recognition.current = null;
+      if (active) {
+        active.onend = null;
+        active.onerror = null;
+        active.onresult = null;
+        active.abort();
+      }
     };
   }, []);
 
   function stop() {
-    stream.current?.getTracks().forEach((track) => track.stop());
-    stream.current = null;
+    const active = recognition.current;
+    recognition.current = null;
+    if (active) {
+      active.onend = null;
+      active.onerror = null;
+      active.stop();
+    }
     setPhase("idle");
   }
 
-  async function start() {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setError("Microphone access is unavailable in this browser.");
+  function start() {
+    const browser = window as RecognitionWindow;
+    const Constructor =
+      browser.SpeechRecognition || browser.webkitSpeechRecognition;
+    if (!Constructor) {
+      setSupported(false);
       return;
     }
-    setError("");
-    setPhase("requesting");
-    try {
-      const capture = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-      });
-      if (!mounted.current) {
-        capture.getTracks().forEach((track) => track.stop());
-        return;
+    const active = new Constructor();
+    active.lang = navigator.language || "en-US";
+    active.continuous = false;
+    active.interimResults = true;
+    active.onresult = (event) => {
+      const words = Array.from(
+        event.results,
+        (result) => result[0]?.transcript || "",
+      )
+        .join(" ")
+        .trim();
+      setTranscript(words);
+      if (Array.from(event.results).some((result) => result.isFinal)) {
+        setMessage("Speech recognized. Commands are not enabled yet.");
       }
-      stream.current = capture;
-      capture.getAudioTracks().forEach((track) => {
-        track.addEventListener(
-          "ended",
-          () => {
-            if (stream.current === capture && mounted.current) {
-              stream.current = null;
-              setPhase("idle");
-            }
-          },
-          { once: true },
-        );
-      });
-      setPhase("listening");
-    } catch (cause) {
-      if (!mounted.current) return;
+    };
+    active.onerror = (event) => {
+      recognition.current = null;
       setPhase("idle");
-      setError(
-        cause instanceof DOMException && cause.name === "NotAllowedError"
-          ? "Microphone access was denied. You can still use the example actions below."
-          : "Couldn’t start the microphone. Check that a microphone is connected and try again.",
+      setMessage(
+        event.error === "not-allowed" || event.error === "service-not-allowed"
+          ? "Microphone permission was denied. Allow access in your browser and try again."
+          : event.error === "no-speech"
+            ? "No speech was detected. Please try again."
+            : "Speech recognition stopped. Please try again.",
       );
+    };
+    active.onend = () => {
+      if (recognition.current === active) {
+        recognition.current = null;
+        setPhase("idle");
+      }
+    };
+    setTranscript("");
+    setMessage("Listening. Say a short test phrase.");
+    try {
+      active.start();
+      recognition.current = active;
+      setPhase("listening");
+    } catch {
+      setMessage("Couldn’t start speech recognition. Please try again.");
+      setPhase("idle");
     }
   }
 
@@ -73,22 +122,19 @@ export function MicrophoneControl() {
         type="button"
         variant={phase === "listening" ? "outline" : "default"}
         onClick={phase === "listening" ? stop : start}
-        disabled={phase === "requesting"}
+        disabled={!supported}
         aria-pressed={phase === "listening"}
       >
         {phase === "listening" ? <MicOff size={18} /> : <Mic size={18} />}
-        {phase === "listening"
-          ? "Stop listening"
-          : phase === "requesting"
-            ? "Waiting for microphone…"
-            : "Start listening"}
+        {phase === "listening" ? "Stop listening" : "Start listening"}
       </Button>
       <p role="status" aria-live="polite">
-        {error ||
-          (phase === "listening"
-            ? "Microphone on. Speech recognition is coming next."
-            : "Your microphone stays off until you start it. No audio is saved or sent to Mentat.")}
+        {!supported
+          ? "Speech recognition is unavailable in this browser. Chrome or Edge supports it."
+          : message ||
+            "Your microphone stays off until you start it. Browser speech recognition may process audio using your browser’s speech service."}
       </p>
+      {transcript && <p aria-label="Recognized speech">{transcript}</p>}
     </div>
   );
 }
