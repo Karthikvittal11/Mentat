@@ -53,6 +53,8 @@ export function MicrophoneControl({
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [supported, setSupported] = useState(true);
+  const [permissionDenied, setPermissionDenied] = useState(false);
+  const commandInput = useRef<HTMLTextAreaElement | null>(null);
   const recognition = useRef<Recognition | null>(null);
 
   useEffect(() => {
@@ -98,6 +100,7 @@ export function MicrophoneControl({
       setSupported(false);
       return;
     }
+    setPermissionDenied(false);
     const active = new Constructor();
     active.lang = navigator.language || "en-US";
     active.continuous = false;
@@ -117,11 +120,17 @@ export function MicrophoneControl({
       }
     };
     active.onerror = (event) => {
+      if (recognition.current !== active) return;
       recognition.current = null;
       setPhase("idle");
+      const denied =
+        event.error === "not-allowed" || event.error === "service-not-allowed";
+      setPermissionDenied(denied);
+      if (denied)
+        window.requestAnimationFrame(() => commandInput.current?.focus());
       setMessage(
         event.error === "not-allowed" || event.error === "service-not-allowed"
-          ? "Microphone permission was denied. You can type a command below or allow access and try again."
+          ? "Microphone access was denied. Type your command below, or allow microphone access in your browser settings and try again."
           : event.error === "no-speech"
             ? "No speech was detected. Please try again."
             : "Speech recognition stopped. Please try again.",
@@ -198,6 +207,12 @@ export function MicrophoneControl({
           ? "Speech recognition is unavailable in this browser. You can type a command below."
           : message ||
             "Your microphone stays off until you start it. Browser speech recognition may process audio using your browser’s speech service."}
+        {permissionDenied && (
+          <span>
+            {" "}
+            Your typed commands still work without microphone access.
+          </span>
+        )}
       </p>
       <form
         onSubmit={(event) => {
@@ -210,6 +225,7 @@ export function MicrophoneControl({
         </label>
         <textarea
           id="speech-transcript"
+          ref={commandInput}
           rows={3}
           value={transcript}
           readOnly={phase === "listening"}
