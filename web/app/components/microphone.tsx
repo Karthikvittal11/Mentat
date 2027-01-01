@@ -27,6 +27,7 @@ export function MicrophoneControl() {
   const [phase, setPhase] = useState<"idle" | "listening">("idle");
   const [message, setMessage] = useState("");
   const [transcript, setTranscript] = useState("");
+  const [submitted, setSubmitted] = useState("");
   const [supported, setSupported] = useState(true);
   const recognition = useRef<Recognition | null>(null);
 
@@ -58,9 +59,11 @@ export function MicrophoneControl() {
     if (active) {
       active.onend = null;
       active.onerror = null;
+      active.onresult = null;
       active.stop();
     }
     setPhase("idle");
+    setMessage("Review and correct your transcript before submitting.");
   }
 
   function start() {
@@ -84,7 +87,9 @@ export function MicrophoneControl() {
         .trim();
       setTranscript(words);
       if (Array.from(event.results).some((result) => result.isFinal)) {
-        setMessage("Speech recognized. Commands are not enabled yet.");
+        setMessage(
+          "Speech recognized. Stop listening to review your transcript.",
+        );
       }
     };
     active.onerror = (event) => {
@@ -104,6 +109,7 @@ export function MicrophoneControl() {
         setPhase("idle");
       }
     };
+    setSubmitted("");
     setTranscript("");
     setMessage("Listening. Say a short test phrase.");
     try {
@@ -134,7 +140,37 @@ export function MicrophoneControl() {
           : message ||
             "Your microphone stays off until you start it. Browser speech recognition may process audio using your browser’s speech service."}
       </p>
-      {transcript && <p aria-label="Recognized speech">{transcript}</p>}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (phase === "listening" || !transcript.trim()) return;
+          setSubmitted(transcript.trim());
+          setMessage(
+            "Transcript submitted for preview. Command execution is coming next.",
+          );
+        }}
+      >
+        <label htmlFor="speech-transcript">Recognized speech</label>
+        <textarea
+          id="speech-transcript"
+          rows={3}
+          value={transcript}
+          readOnly={phase === "listening"}
+          placeholder="Your spoken words will appear here"
+          onChange={(event) => {
+            setTranscript(event.target.value);
+            setSubmitted("");
+          }}
+        />
+        <p>Stop listening, then correct any words before submitting.</p>
+        <Button
+          type="submit"
+          disabled={phase === "listening" || !transcript.trim()}
+        >
+          Submit transcript
+        </Button>
+      </form>
+      {submitted && <p aria-label="Submitted transcript">{submitted}</p>}
     </div>
   );
 }
