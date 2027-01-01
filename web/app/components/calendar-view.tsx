@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CalendarEvent } from "../dashboard/calendar-actions";
 
 type Mode = "Day" | "Week" | "Month";
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -8,8 +9,73 @@ const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 const shifted = (date: Date, days: number) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 
-export function CalendarView() {
+function localInput(iso: string) {
+  const date = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+export function CalendarView({
+  events = [],
+  onChange,
+}: {
+  events?: CalendarEvent[];
+  onChange?: (
+    kind: "add" | "edit" | "delete",
+    event: CalendarEvent,
+  ) => Promise<boolean>;
+}) {
   const [mode, setMode] = useState<Mode>("Month");
+  const [editing, setEditing] = useState<CalendarEvent | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [startInput, setStartInput] = useState("");
+  const [endInput, setEndInput] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  function openForm(event?: CalendarEvent, day = new Date()) {
+    const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9);
+    setEditing(event ?? null);
+    setTitle(event?.title ?? "");
+    setStartInput(localInput(event?.starts_at ?? start.toISOString()));
+    setEndInput(
+      localInput(
+        event?.ends_at ?? new Date(start.getTime() + 3600000).toISOString(),
+      ),
+    );
+    setError("");
+    setFormOpen(true);
+  }
+  async function save(kind: "add" | "edit" | "delete") {
+    if (!onChange) return;
+    const start = new Date(startInput),
+      end = new Date(endInput);
+    if (
+      !title.trim() ||
+      title.length > 120 ||
+      !Number.isFinite(start.getTime()) ||
+      !Number.isFinite(end.getTime()) ||
+      end <= start
+    ) {
+      setError("Enter a title and an end time after the start time.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const ok = await onChange(kind, {
+        id: editing?.id ?? "",
+        title: title.trim(),
+        starts_at: start.toISOString(),
+        ends_at: end.toISOString(),
+      });
+      if (ok) setFormOpen(false);
+      else setError("Couldn’t save the event. Please try again.");
+    } catch {
+      setError("Couldn’t save the event. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
   const [date, setDate] = useState<Date | null>(null);
   useEffect(() => {
     const frame = requestAnimationFrame(() => setDate(new Date()));
@@ -31,7 +97,7 @@ export function CalendarView() {
       : mode === "Week"
         ? Array.from({ length: 7 }, (_, i) => shifted(weekStart, i))
         : Array.from({ length: 42 }, (_, i) => shifted(gridStart, i));
-  const title =
+  const periodTitle =
     mode === "Month"
       ? date.toLocaleDateString(undefined, { month: "long", year: "numeric" })
       : mode === "Week"
@@ -54,8 +120,72 @@ export function CalendarView() {
     <section className="widget calendar-view" aria-label="Calendar">
       <div className="widget-head">
         <h3>Calendar</h3>
-        <span>{title}</span>
+        <span>{periodTitle}</span>
       </div>
+      {onChange && (
+        <button
+          type="button"
+          className="add-inline"
+          onClick={() => openForm(undefined, date)}
+        >
+          Add event
+        </button>
+      )}
+      {!onChange && <p>Sign in to manage private calendar events.</p>}
+      {formOpen && (
+        <form
+          className="calendar-event-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save(editing ? "edit" : "add");
+          }}
+        >
+          <h4>{editing ? "Edit event" : "Add event"}</h4>
+          <label>
+            Title
+            <input
+              value={title}
+              maxLength={120}
+              onChange={(event) => setTitle(event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Starts
+            <input
+              type="datetime-local"
+              value={startInput}
+              onChange={(event) => setStartInput(event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Ends
+            <input
+              type="datetime-local"
+              value={endInput}
+              onChange={(event) => setEndInput(event.target.value)}
+              required
+            />
+          </label>
+          {error && <p role="alert">{error}</p>}
+          <button type="submit" disabled={saving}>
+            {editing ? "Save event" : "Create event"}
+          </button>
+          {editing && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void save("delete")}
+            >
+              Delete event
+            </button>
+          )}
+          <button type="button" onClick={() => setFormOpen(false)}>
+            Cancel
+          </button>
+        </form>
+      )}
       <div className="calendar-controls" aria-label="Calendar controls">
         <div role="group" aria-label="Calendar view">
           {(["Day", "Week", "Month"] as const).map((item) => (
@@ -96,10 +226,27 @@ export function CalendarView() {
             >
               <span>{weekdays[day.getDay()]}</span> {day.getDate()}
             </time>
+            {events
+              .filter((event) => sameDay(new Date(event.starts_at), day))
+              .map((event) => (
+                <button
+                  type="button"
+                  className="calendar-event"
+                  key={event.id}
+                  onClick={() => onChange && openForm(event)}
+                  disabled={!onChange}
+                >
+                  {new Date(event.starts_at).toLocaleTimeString(undefined, {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}{" "}
+                  {event.title}
+                </button>
+              ))}
           </div>
         ))}
       </div>
-      <p>Calendar events will appear here in the next story.</p>
+      {!events.length && <p>No events scheduled yet.</p>}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { Workspace } from "../components/workspace";
 import { requireUser } from "../lib/supabase";
 import { logout } from "../auth/actions";
 import type { Task } from "./actions";
+import type { CalendarEvent } from "./calendar-actions";
 // Render has no Supabase credentials at build time. Check sessions per request.
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -35,7 +36,13 @@ export default async function Dashboard({
     .order("created_at", { ascending: false })
     .order("id")
     .returns<Task[]>();
-  if (failed || error)
+  const { data: calendarEvents, error: calendarError } = await db
+    .from("calendar_events")
+    .select("id,title,starts_at,ends_at")
+    .eq("user_id", user.id)
+    .order("starts_at")
+    .returns<CalendarEvent[]>();
+  if (failed || error || calendarError)
     return (
       <main className="p-8">
         <h1>We couldn’t load your workspace</h1>
@@ -51,7 +58,15 @@ export default async function Dashboard({
       {(await searchParams).message === "logout-failed" && (
         <p role="alert">Sign-out failed. Please try again.</p>
       )}
-      <Workspace key={user.id} account={{ id: user.id, name, tasks }} />
+      <Workspace
+        key={user.id}
+        account={{
+          id: user.id,
+          name,
+          tasks,
+          calendarEvents: calendarEvents ?? [],
+        }}
+      />
     </main>
   );
 }

@@ -38,6 +38,10 @@ import {
 import { Button, Logo, ThemePicker, Modal, ProgressRing, BlurFade } from "./ui";
 import { MicrophoneControl } from "./microphone";
 import { CalendarView } from "./calendar-view";
+import {
+  changeCalendarEvent,
+  type CalendarEvent,
+} from "../dashboard/calendar-actions";
 import { resolveTaskToComplete } from "../lib/task-command";
 
 const tools = {
@@ -161,11 +165,19 @@ export function Workspace({
   account,
 }: {
   embedded?: boolean;
-  account?: { id: string; name: string; tasks: Task[] };
+  account?: {
+    id: string;
+    name: string;
+    tasks: Task[];
+    calendarEvents: CalendarEvent[];
+  };
 }) {
   const [view, setView] = useState<View>("Overview");
   const [small, setSmall] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [calendarEvents, setCalendarEvents] = useState(
+    account?.calendarEvents ?? [],
+  );
   const [tasks, setTasks] = useState(account?.tasks ?? sample);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
