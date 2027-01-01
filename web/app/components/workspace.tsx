@@ -858,6 +858,7 @@ export function Workspace({
             followed by a title.
           </p>
           <MicrophoneControl
+            onNavigate={go}
             onCreateTask={
               account
                 ? async (title) => {

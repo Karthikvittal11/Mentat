@@ -33,8 +33,12 @@ export type CompletionResult = {
 export function MicrophoneControl({
   onCreateTask,
   onCompleteTask,
+  onNavigate,
 }: {
   onCreateTask?: (title: string) => Promise<string>;
+  onNavigate?: (
+    view: "Overview" | "My tasks" | "Schedule" | "Habits" | "Focus",
+  ) => void;
   onCompleteTask?: (
     title: string,
     selectedId?: string,
@@ -162,6 +166,8 @@ export function MicrophoneControl({
         setChoices(result.choices ?? []);
       } else if (intent.kind === "complete") {
         setResponse("Sign in to complete a private task.");
+      } else if (intent.kind === "navigate" && onNavigate) {
+        onNavigate(intent.view);
       } else {
         setResponse(commandResponse(input));
       }

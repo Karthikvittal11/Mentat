@@ -1,6 +1,9 @@
+export type CommandView =
+  "Overview" | "My tasks" | "Schedule" | "Habits" | "Focus";
+
 export type CommandIntent =
   | { kind: "create" | "complete" | "delete"; title: string }
-  | { kind: "navigate"; view: string }
+  | { kind: "navigate"; view: CommandView }
   | { kind: "clarify"; message: string };
 
 export function recognizeCommand(input: string): CommandIntent {
@@ -40,7 +43,7 @@ export function recognizeCommand(input: string): CommandIntent {
       text,
     );
   if (navigation) {
-    const views: Record<string, string> = {
+    const views: Record<string, CommandView> = {
       overview: "Overview",
       dashboard: "Overview",
       tasks: "My tasks",
