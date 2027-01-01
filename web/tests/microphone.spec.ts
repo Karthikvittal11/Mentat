@@ -57,21 +57,23 @@ test("MAGI recognizes a phrase and stops on close", async ({ page }) => {
       results: [{ 0: { transcript: "Test my microphone" }, isFinal: true }],
     });
   });
-  await expect(dialog.getByLabel("Recognized speech")).toHaveValue(
-    "Test my microphone",
-  );
+  await expect(
+    dialog.getByLabel("Type a command or edit recognized speech"),
+  ).toHaveValue("Test my microphone");
   await dialog.getByRole("button", { name: "Stop listening" }).click();
   await expect(start).toBeVisible();
   await dialog
-    .getByLabel("Recognized speech")
+    .getByLabel("Type a command or edit recognized speech")
     .fill("Corrected microphone test");
-  await dialog.getByRole("button", { name: "Submit transcript" }).click();
+  await dialog.getByRole("button", { name: "Submit command" }).click();
   await expect(dialog.getByLabel("Submitted transcript")).toHaveText(
     "Corrected microphone test",
   );
-  await dialog.getByLabel("Recognized speech").fill("   ");
+  await dialog
+    .getByLabel("Type a command or edit recognized speech")
+    .fill("   ");
   await expect(
-    dialog.getByRole("button", { name: "Submit transcript" }),
+    dialog.getByRole("button", { name: "Submit command" }),
   ).toBeDisabled();
   expect(
     await page.evaluate(

@@ -98,7 +98,7 @@ export function MicrophoneControl() {
       setPhase("idle");
       setMessage(
         event.error === "not-allowed" || event.error === "service-not-allowed"
-          ? "Microphone permission was denied. Allow access in your browser and try again."
+          ? "Microphone permission was denied. You can type a command below or allow access and try again."
           : event.error === "no-speech"
             ? "No speech was detected. Please try again."
             : "Speech recognition stopped. Please try again.",
@@ -137,7 +137,7 @@ export function MicrophoneControl() {
       </Button>
       <p role="status" aria-live="polite">
         {!supported
-          ? "Speech recognition is unavailable in this browser. Chrome or Edge supports it."
+          ? "Speech recognition is unavailable in this browser. You can type a command below."
           : message ||
             "Your microphone stays off until you start it. Browser speech recognition may process audio using your browser’s speech service."}
       </p>
@@ -147,28 +147,40 @@ export function MicrophoneControl() {
           if (phase === "listening" || !transcript.trim()) return;
           setSubmitted(transcript.trim());
           setMessage(
-            "Transcript submitted for preview. Command execution is coming next.",
+            "Command submitted for preview. Command execution is coming next.",
           );
         }}
       >
-        <label htmlFor="speech-transcript">Recognized speech</label>
+        <label htmlFor="speech-transcript">
+          Type a command or edit recognized speech
+        </label>
         <textarea
           id="speech-transcript"
           rows={3}
           value={transcript}
           readOnly={phase === "listening"}
-          placeholder="Your spoken words will appear here"
+          placeholder="Type your command here, or use Start listening"
+          maxLength={2000}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
           onChange={(event) => {
             setTranscript(event.target.value);
             setSubmitted("");
           }}
         />
-        <p>Stop listening, then correct any words before submitting.</p>
+        <p>
+          Type without a microphone. Submit with the button or Ctrl+Enter
+          (⌘+Enter on Mac). Stop listening before editing speech.
+        </p>
         <Button
           type="submit"
           disabled={phase === "listening" || !transcript.trim()}
         >
-          Submit transcript
+          Submit command
         </Button>
       </form>
       {submitted && (
@@ -176,7 +188,7 @@ export function MicrophoneControl() {
           <p aria-label="Submitted transcript">{submitted}</p>
           <SpokenResponse
             key={submitted}
-            text={`I received your transcript: ${submitted}. Command execution is coming next.`}
+            text={`I received your command: ${submitted}. Command execution is coming next.`}
           />
         </>
       )}
