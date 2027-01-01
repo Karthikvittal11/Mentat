@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff } from "lucide-react";
 import { Button } from "./ui";
-import { commandResponse } from "../lib/command-intent";
+import { commandResponse, recognizeCommand } from "../lib/command-intent";
 import { SpokenResponse } from "./spoken-response";
 
 type RecognitionResult = { isFinal: boolean; 0: { transcript: string } };
@@ -25,11 +25,18 @@ type RecognitionWindow = Window & {
   webkitSpeechRecognition?: new () => Recognition;
 };
 
-export function MicrophoneControl() {
+export function MicrophoneControl({
+  onCreateTask,
+}: {
+  onCreateTask?: (title: string) => Promise<string>;
+}) {
   const [phase, setPhase] = useState<"idle" | "listening">("idle");
   const [message, setMessage] = useState("");
   const [transcript, setTranscript] = useState("");
   const [submitted, setSubmitted] = useState("");
+  const [response, setResponse] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [supported, setSupported] = useState(true);
   const recognition = useRef<Recognition | null>(null);
 
@@ -112,6 +119,7 @@ export function MicrophoneControl() {
       }
     };
     setSubmitted("");
+    setResponse("");
     setTranscript("");
     setMessage("Listening. Say a short test phrase.");
     try {
@@ -143,13 +151,30 @@ export function MicrophoneControl() {
             "Your microphone stays off until you start it. Browser speech recognition may process audio using your browser’s speech service."}
       </p>
       <form
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault();
-          if (phase === "listening" || !transcript.trim()) return;
-          setSubmitted(transcript.trim());
-          setMessage(
-            "Command submitted for preview. Command execution is coming next.",
-          );
+          const input = transcript.trim();
+          if (phase === "listening" || !input || submittingRef.current) return;
+          submittingRef.current = true;
+          setSubmitting(true);
+          setSubmitted(input);
+          const intent = recognizeCommand(input);
+          try {
+            if (intent.kind === "create" && onCreateTask) {
+              setResponse(await onCreateTask(intent.title));
+            } else if (intent.kind === "create") {
+              setResponse("Sign in to create a private task.");
+            } else {
+              setResponse(commandResponse(input));
+            }
+          } catch {
+            setResponse(
+              "Couldn’t save the task. Check your tasks before trying again.",
+            );
+          } finally {
+            submittingRef.current = false;
+            setSubmitting(false);
+          }
         }}
       >
         <label htmlFor="speech-transcript">
@@ -171,6 +196,7 @@ export function MicrophoneControl() {
           onChange={(event) => {
             setTranscript(event.target.value);
             setSubmitted("");
+            setResponse("");
           }}
         />
         <p>
@@ -179,15 +205,15 @@ export function MicrophoneControl() {
         </p>
         <Button
           type="submit"
-          disabled={phase === "listening" || !transcript.trim()}
+          disabled={phase === "listening" || submitting || !transcript.trim()}
         >
           Submit command
         </Button>
       </form>
-      {submitted && (
+      {submitted && response && (
         <>
           <p aria-label="Submitted transcript">{submitted}</p>
-          <SpokenResponse key={submitted} text={commandResponse(submitted)} />
+          <SpokenResponse key={`${submitted}:${response}`} text={response} />
         </>
       )}
     </div>

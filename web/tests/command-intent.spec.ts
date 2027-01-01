@@ -40,3 +40,16 @@ test("unknown input displays a clarification in MAGI", async ({ page }) => {
     dialog.getByRole("region", { name: "MAGI response" }),
   ).toContainText("I’m not sure what you want to do");
 });
+
+test("the public demo does not create a private task", async ({ page }) => {
+  await page.goto("/demo");
+  await page.getByRole("button", { name: "MAGI preview" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "MAGI preview" });
+  await dialog
+    .getByLabel("Type a command or edit recognized speech")
+    .fill("create task Buy milk");
+  await dialog.getByRole("button", { name: "Submit command" }).click();
+  await expect(
+    dialog.getByRole("region", { name: "MAGI response" }),
+  ).toContainText("Sign in to create a private task");
+});

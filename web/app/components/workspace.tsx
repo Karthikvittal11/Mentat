@@ -853,10 +853,32 @@ export function Workspace({
       {dialog === "magi" && (
         <Modal title="MAGI preview" close={close}>
           <p>
-            Try speech recognition with a short phrase. Commands are coming in
-            the next stories.
+            Speak or type a command. You can create a task with “create task”
+            followed by its title.
           </p>
-          <MicrophoneControl />
+          <MicrophoneControl
+            onCreateTask={
+              account
+                ? async (title) => {
+                    const saved = await changeTask(account.id, {
+                      kind: "add",
+                      task: {
+                        id: "",
+                        name: title,
+                        tag: "Personal",
+                        done: false,
+                        due_date: null,
+                        priority: "Medium",
+                      },
+                    });
+                    if (!saved)
+                      return "Couldn’t save the task. Check your tasks before trying again.";
+                    setTasks((items) => [saved, ...items]);
+                    return `Created the private task “${saved.name}”.`;
+                  }
+                : undefined
+            }
+          />
           <button className="option" onClick={() => go("My tasks")}>
             <CheckCircle2 />
             Show my tasks
