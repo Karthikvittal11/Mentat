@@ -23,7 +23,7 @@ test("response playback supports stop, mute, and cleanup", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "MAGI preview" });
   await dialog
     .getByLabel("Type a command or edit recognized speech")
-    .fill("Hello Mentat");
+    .fill("show my tasks");
   await dialog.getByRole("button", { name: "Submit command" }).click();
   const read = dialog.getByRole("button", { name: "Read response aloud" });
   await read.click();
@@ -32,7 +32,7 @@ test("response playback supports stop, mute, and cleanup", async ({ page }) => {
       () => (window as typeof window & { reads: string[] }).reads,
     ),
   ).toEqual([
-    "I received your command: Hello Mentat. Command execution is coming next.",
+    "You want to open My tasks. Navigation commands are coming next; no view has changed.",
   ]);
   await dialog.getByRole("button", { name: "Stop speaking" }).click();
   await expect(read).toBeEnabled();

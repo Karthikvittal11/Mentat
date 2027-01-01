@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff } from "lucide-react";
 import { Button } from "./ui";
+import { commandResponse } from "../lib/command-intent";
 import { SpokenResponse } from "./spoken-response";
 
 type RecognitionResult = { isFinal: boolean; 0: { transcript: string } };
@@ -186,10 +187,7 @@ export function MicrophoneControl() {
       {submitted && (
         <>
           <p aria-label="Submitted transcript">{submitted}</p>
-          <SpokenResponse
-            key={submitted}
-            text={`I received your command: ${submitted}. Command execution is coming next.`}
-          />
+          <SpokenResponse key={submitted} text={commandResponse(submitted)} />
         </>
       )}
     </div>

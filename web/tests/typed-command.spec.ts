@@ -28,5 +28,5 @@ test("typed commands submit without any speech or microphone support", async ({
   );
   await expect(
     dialog.getByRole("region", { name: "MAGI response" }),
-  ).toContainText("I received your command: Show my tasks");
+  ).toContainText("You want to open My tasks");
 });

@@ -1,0 +1,42 @@
+import { test, expect } from "@playwright/test";
+import { recognizeCommand } from "../app/lib/command-intent";
+
+test("recognizes supported intents and requests clarification", () => {
+  expect(recognizeCommand(" Create task Buy Milk! ")).toEqual({
+    kind: "create",
+    title: "Buy Milk",
+  });
+  expect(recognizeCommand("complete task Buy Milk")).toEqual({
+    kind: "complete",
+    title: "Buy Milk",
+  });
+  expect(recognizeCommand("remove task Buy Milk")).toEqual({
+    kind: "delete",
+    title: "Buy Milk",
+  });
+  expect(recognizeCommand("show my tasks")).toEqual({
+    kind: "navigate",
+    view: "My tasks",
+  });
+  for (const input of [
+    "",
+    "create task",
+    "do something",
+    "don't delete task Buy Milk",
+    "open tasks and delete everything",
+  ])
+    expect(recognizeCommand(input).kind).toBe("clarify");
+});
+
+test("unknown input displays a clarification in MAGI", async ({ page }) => {
+  await page.goto("/demo");
+  await page.getByRole("button", { name: "MAGI preview" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "MAGI preview" });
+  await dialog
+    .getByLabel("Type a command or edit recognized speech")
+    .fill("do something");
+  await dialog.getByRole("button", { name: "Submit command" }).click();
+  await expect(
+    dialog.getByRole("region", { name: "MAGI response" }),
+  ).toContainText("I’m not sure what you want to do");
+});
