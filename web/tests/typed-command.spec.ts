@@ -21,12 +21,12 @@ test("typed commands submit without any speech or microphone support", async ({
   await expect(
     dialog.getByRole("button", { name: "Submit command" }),
   ).toBeDisabled();
-  await input.fill("  Show my tasks  ");
+  await input.fill("  do something  ");
   await input.press("Control+Enter");
   await expect(dialog.getByLabel("Submitted transcript")).toHaveText(
-    "Show my tasks",
+    "do something",
   );
   await expect(
     dialog.getByRole("region", { name: "MAGI response" }),
-  ).toContainText("You want to open My tasks");
+  ).toContainText("I’m not sure what you want to do");
 });

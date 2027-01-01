@@ -7,6 +7,7 @@ export function SpokenResponse({ text }: { text: string }) {
   const [speaking, setSpeaking] = useState(false);
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
+  const [supported, setSupported] = useState(true);
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
 
   function cancel() {
@@ -19,7 +20,19 @@ export function SpokenResponse({ text }: { text: string }) {
     }
   }
 
-  useEffect(() => () => cancel(), [text]);
+  useEffect(() => {
+    const check = window.setTimeout(
+      () =>
+        setSupported(
+          Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance),
+        ),
+      0,
+    );
+    return () => {
+      window.clearTimeout(check);
+      cancel();
+    };
+  }, [text]);
 
   function stop() {
     cancel();
@@ -60,15 +73,20 @@ export function SpokenResponse({ text }: { text: string }) {
   return (
     <section aria-label="MAGI response">
       <p>{text}</p>
-      <Button type="button" onClick={read} disabled={muted || speaking}>
+      <Button
+        type="button"
+        onClick={read}
+        disabled={!supported || muted || speaking}
+      >
         Read response aloud
       </Button>
-      <Button type="button" onClick={stop} disabled={!speaking}>
+      <Button type="button" onClick={stop} disabled={!supported || !speaking}>
         Stop speaking
       </Button>
       <Button
         type="button"
         aria-pressed={muted}
+        disabled={!supported}
         onClick={() => {
           stop();
           setMuted(!muted);
@@ -77,12 +95,14 @@ export function SpokenResponse({ text }: { text: string }) {
         {muted ? "Unmute voice" : "Mute voice"}
       </Button>
       <p aria-live="polite">
-        {error ||
-          (muted
-            ? "Voice muted"
-            : speaking
-              ? "Reading response…"
-              : "Voice ready")}
+        {!supported
+          ? "Read aloud is unavailable in this browser. You can read the response above."
+          : error ||
+            (muted
+              ? "Voice muted"
+              : speaking
+                ? "Reading response…"
+                : "Voice ready")}
       </p>
     </section>
   );
