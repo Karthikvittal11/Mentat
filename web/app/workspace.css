@@ -633,3 +633,18 @@
   font-size: 14px;
   gap: 10px;
 }
+
+.calendar-view { width: 100%; }
+.calendar-controls, .calendar-controls > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.calendar-controls { justify-content: space-between; margin: 1rem 0; }
+.calendar-controls button { border: 1px solid var(--border, #5b5670); border-radius: .5rem; padding: .5rem .75rem; background: transparent; color: inherit; cursor: pointer; }
+.calendar-controls button[aria-pressed="true"] { background: #6840db; color: white; }
+.calendar-grid { display: grid; gap: .4rem; }
+.calendar-grid.month, .calendar-grid.week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.calendar-grid.day { grid-template-columns: 1fr; }
+.calendar-day { min-height: 5rem; border: 1px solid var(--border, #5b5670); border-radius: .5rem; padding: .5rem; }
+.calendar-day[data-outside="true"] { opacity: .45; }
+.calendar-day time { display: block; }
+.calendar-day time span { display: block; font-size: .75rem; opacity: .7; }
+.calendar-day time[aria-current="date"] { color: #a98dff; font-weight: 700; }
+@media (max-width: 600px) { .calendar-grid.month .calendar-day { min-height: 3.5rem; padding: .2rem; } .calendar-day time span { font-size: .6rem; } }

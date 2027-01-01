@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { Button, Logo, ThemePicker, Modal, ProgressRing, BlurFade } from "./ui";
 import { MicrophoneControl } from "./microphone";
+import { CalendarView } from "./calendar-view";
 import { resolveTaskToComplete } from "../lib/task-command";
 
 const tools = {
@@ -676,13 +677,15 @@ export function Workspace({
         ) : (
           <BlurFade>
             <div className="single">
-              {view === "My tasks"
-                ? list
-                : view === "Schedule"
-                  ? schedule
-                  : view === "Habits"
-                    ? habits
-                    : focus}
+              {view === "My tasks" ? (
+                list
+              ) : view === "Schedule" ? (
+                <CalendarView />
+              ) : view === "Habits" ? (
+                habits
+              ) : (
+                focus
+              )}
             </div>
           </BlurFade>
         )}
