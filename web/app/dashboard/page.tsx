@@ -38,7 +38,7 @@ export default async function Dashboard({
     .returns<Task[]>();
   const { data: calendarEvents, error: calendarError } = await db
     .from("calendar_events")
-    .select("id,title,starts_at,ends_at")
+    .select("id,title,starts_at,ends_at,series_id,recurrence")
     .eq("user_id", user.id)
     .order("starts_at")
     .returns<CalendarEvent[]>();

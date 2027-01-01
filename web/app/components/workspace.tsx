@@ -692,7 +692,28 @@ export function Workspace({
               {view === "My tasks" ? (
                 list
               ) : view === "Schedule" ? (
-                <CalendarView />
+                <CalendarView
+                  events={calendarEvents}
+                  onChange={async (kind, event, repeat) => {
+                    if (!account) return false;
+                    const saved = await changeCalendarEvent(account.id, {
+                      kind,
+                      event,
+                      repeat,
+                    });
+                    if (!saved) return false;
+                    setCalendarEvents((items) =>
+                      kind === "delete"
+                        ? items.filter((item) => item.id !== event.id)
+                        : kind === "add"
+                          ? [...items, ...saved]
+                          : items.map((item) =>
+                              item.id === event.id ? saved[0] : item,
+                            ),
+                    );
+                    return true;
+                  }}
+                />
               ) : view === "Habits" ? (
                 habits
               ) : (
