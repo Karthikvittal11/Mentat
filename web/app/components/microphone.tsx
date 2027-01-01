@@ -28,14 +28,22 @@ type CompletionChoice = { id: string; label: string };
 export type CompletionResult = {
   message: string;
   choices?: CompletionChoice[];
+  confirmId?: string;
 };
 
 export function MicrophoneControl({
   onCreateTask,
   onCompleteTask,
   onNavigate,
+  onDeleteTask,
+  onConfirmDeleteTask,
 }: {
   onCreateTask?: (title: string) => Promise<string>;
+  onDeleteTask?: (
+    title: string,
+    selectedId?: string,
+  ) => Promise<CompletionResult>;
+  onConfirmDeleteTask?: (id: string) => Promise<string>;
   onNavigate?: (
     view: "Overview" | "My tasks" | "Schedule" | "Habits" | "Focus",
   ) => void;
@@ -50,6 +58,10 @@ export function MicrophoneControl({
   const [submitted, setSubmitted] = useState("");
   const [response, setResponse] = useState("");
   const [choices, setChoices] = useState<CompletionChoice[]>([]);
+  const [pendingDelete, setPendingDelete] = useState<{
+    title: string;
+    id?: string;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [supported, setSupported] = useState(true);
@@ -145,6 +157,7 @@ export function MicrophoneControl({
     setSubmitted("");
     setResponse("");
     setChoices([]);
+    setPendingDelete(null);
     setTranscript("");
     setMessage("Listening. Say a short test phrase.");
     try {
@@ -163,6 +176,7 @@ export function MicrophoneControl({
     setSubmitting(true);
     setSubmitted(input);
     setChoices([]);
+    setPendingDelete(null);
     const intent = recognizeCommand(input);
     try {
       if (intent.kind === "create" && onCreateTask) {
@@ -175,6 +189,14 @@ export function MicrophoneControl({
         setChoices(result.choices ?? []);
       } else if (intent.kind === "complete") {
         setResponse("Sign in to complete a private task.");
+      } else if (intent.kind === "delete" && onDeleteTask) {
+        const result = await onDeleteTask(intent.title, selectedId);
+        setResponse(result.message);
+        setChoices(result.choices ?? []);
+        if (result.confirmId)
+          setPendingDelete({ title: intent.title, id: result.confirmId });
+      } else if (intent.kind === "delete") {
+        setResponse("Sign in to delete a private task.");
       } else if (intent.kind === "navigate" && onNavigate) {
         onNavigate(intent.view);
       } else {
@@ -242,6 +264,7 @@ export function MicrophoneControl({
             setSubmitted("");
             setResponse("");
             setChoices([]);
+            setPendingDelete(null);
           }}
         />
         <p>
@@ -259,6 +282,41 @@ export function MicrophoneControl({
         <>
           <p aria-label="Submitted transcript">{submitted}</p>
           <SpokenResponse key={`${submitted}:${response}`} text={response} />
+          {pendingDelete && (
+            <div role="group" aria-label="Confirm task deletion">
+              <p>Delete “{pendingDelete.title}”? This cannot be undone.</p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setPendingDelete(null);
+                  setResponse("Deletion cancelled. Your task is unchanged.");
+                }}
+              >
+                Cancel deletion
+              </Button>
+              <Button
+                type="button"
+                disabled={submitting}
+                onClick={async () => {
+                  if (!onConfirmDeleteTask || !pendingDelete?.id) return;
+                  setSubmitting(true);
+                  try {
+                    setResponse(await onConfirmDeleteTask(pendingDelete.id));
+                  } catch {
+                    setResponse(
+                      "Couldn’t delete the task. Check your tasks before trying again.",
+                    );
+                  } finally {
+                    setPendingDelete(null);
+                    setSubmitting(false);
+                  }
+                }}
+              >
+                Confirm delete
+              </Button>
+            </div>
+          )}
           {choices.length > 0 && (
             <div role="group" aria-label="Matching tasks">
               {choices.map((choice) => (

@@ -71,8 +71,28 @@ test("MAGI opens a requested view from a typed command", async ({ page }) => {
   await page.goto("/demo");
   await page.getByRole("button", { name: "MAGI preview" }).first().click();
   const dialog = page.getByRole("dialog", { name: "MAGI preview" });
-  await dialog.getByLabel("Type a command or edit recognized speech").fill("show my tasks");
+  await dialog
+    .getByLabel("Type a command or edit recognized speech")
+    .fill("show my tasks");
   await dialog.getByRole("button", { name: "Submit command" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "My tasks" }).first()).toHaveAttribute("aria-current", "page");
+  await expect(
+    page.getByRole("button", { name: "My tasks" }).first(),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+test("the public demo does not delete a private task", async ({ page }) => {
+  await page.goto("/demo");
+  await page.getByRole("button", { name: "MAGI preview" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "MAGI preview" });
+  await dialog
+    .getByLabel("Type a command or edit recognized speech")
+    .fill("delete task Buy milk");
+  await dialog.getByRole("button", { name: "Submit command" }).click();
+  await expect(
+    dialog.getByRole("region", { name: "MAGI response" }),
+  ).toContainText("Sign in to delete a private task");
+  await expect(
+    dialog.getByRole("button", { name: "Confirm delete" }),
+  ).toHaveCount(0);
 });

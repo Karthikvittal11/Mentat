@@ -859,6 +859,59 @@ export function Workspace({
           </p>
           <MicrophoneControl
             onNavigate={go}
+            onConfirmDeleteTask={
+              account
+                ? async (id) => {
+                    const selected = tasks.find((task) => task.id === id);
+                    if (!selected)
+                      return "That task is no longer available. Review your tasks and try again.";
+                    const removed = await changeTask(account.id, {
+                      kind: "delete",
+                      task: selected,
+                    });
+                    if (!removed)
+                      return "Couldn’t delete the task. Check your tasks before trying again.";
+                    setTasks((items) => items.filter((task) => task.id !== id));
+                    return `Deleted the private task “${selected.name}”.`;
+                  }
+                : undefined
+            }
+            onDeleteTask={
+              account
+                ? async (title, selectedId) => {
+                    const matches = tasks.filter(
+                      (task) =>
+                        task.name
+                          .trim()
+                          .replace(/\s+/g, " ")
+                          .toLocaleLowerCase() ===
+                        title.trim().replace(/\s+/g, " ").toLocaleLowerCase(),
+                    );
+                    if (!matches.length)
+                      return { message: `No task named “${title}” was found.` };
+                    if (!selectedId && matches.length > 1)
+                      return {
+                        message: `I found ${matches.length} tasks named “${title}”. Choose one to delete.`,
+                        choices: matches.map((task, index) => ({
+                          id: task.id,
+                          label: `Option ${index + 1}: ${task.tag}${task.due_date ? `, due ${task.due_date}` : ", no due date"}`,
+                        })),
+                      };
+                    const selected = selectedId
+                      ? matches.find((task) => task.id === selectedId)
+                      : matches[0];
+                    if (!selected)
+                      return {
+                        message:
+                          "That task is no longer available. Review your tasks and try again.",
+                      };
+                    return {
+                      message: `Please confirm deletion of “${selected.name}”.`,
+                      confirmId: selected.id,
+                    };
+                  }
+                : undefined
+            }
             onCreateTask={
               account
                 ? async (title) => {
