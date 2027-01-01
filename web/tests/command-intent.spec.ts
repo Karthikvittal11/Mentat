@@ -53,3 +53,16 @@ test("the public demo does not create a private task", async ({ page }) => {
     dialog.getByRole("region", { name: "MAGI response" }),
   ).toContainText("Sign in to create a private task");
 });
+
+test("the public demo does not complete a private task", async ({ page }) => {
+  await page.goto("/demo");
+  await page.getByRole("button", { name: "MAGI preview" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "MAGI preview" });
+  await dialog
+    .getByLabel("Type a command or edit recognized speech")
+    .fill("complete task Buy milk");
+  await dialog.getByRole("button", { name: "Submit command" }).click();
+  await expect(
+    dialog.getByRole("region", { name: "MAGI response" }),
+  ).toContainText("Sign in to complete a private task");
+});

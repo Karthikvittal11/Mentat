@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { Button, Logo, ThemePicker, Modal, ProgressRing, BlurFade } from "./ui";
 import { MicrophoneControl } from "./microphone";
+import { resolveTaskToComplete } from "../lib/task-command";
 
 const tools = {
   Overview: LayoutDashboard,
@@ -853,8 +854,8 @@ export function Workspace({
       {dialog === "magi" && (
         <Modal title="MAGI preview" close={close}>
           <p>
-            Speak or type a command. You can create a task with “create task”
-            followed by its title.
+            Speak or type a command. Use “create task” or “complete task”
+            followed by a title.
           </p>
           <MicrophoneControl
             onCreateTask={
@@ -875,6 +876,53 @@ export function Workspace({
                       return "Couldn’t save the task. Check your tasks before trying again.";
                     setTasks((items) => [saved, ...items]);
                     return `Created the private task “${saved.name}”.`;
+                  }
+                : undefined
+            }
+            onCompleteTask={
+              account
+                ? async (title, selectedId) => {
+                    const resolution = resolveTaskToComplete(
+                      tasks,
+                      title,
+                      selectedId,
+                    );
+                    if (resolution.kind === "not_found")
+                      return { message: `No task named “${title}” was found.` };
+                    if (resolution.kind === "already_done")
+                      return {
+                        message: `The task “${title}” is already complete.`,
+                      };
+                    if (resolution.kind === "changed")
+                      return {
+                        message:
+                          "That task is no longer available. Review your tasks and try again.",
+                      };
+                    if (resolution.kind === "ambiguous")
+                      return {
+                        message: `I found ${resolution.tasks.length} open tasks named “${title}”. Choose one to complete.`,
+                        choices: resolution.tasks.map((task, index) => ({
+                          id: task.id,
+                          label: `Option ${index + 1}: ${task.tag}${task.due_date ? `, due ${task.due_date}` : ", no due date"}`,
+                        })),
+                      };
+                    const saved = await changeTask(account.id, {
+                      kind: "toggle",
+                      task: { ...resolution.task, done: true },
+                    });
+                    if (!saved)
+                      return {
+                        message:
+                          "Couldn’t complete the task. Check your tasks before trying again.",
+                      };
+                    setTasks((items) =>
+                      items.map((task) =>
+                        task.id === saved.id ? saved : task,
+                      ),
+                    );
+                    return {
+                      message: `Completed the private task “${saved.name}”.`,
+                    };
                   }
                 : undefined
             }
