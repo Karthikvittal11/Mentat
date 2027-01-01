@@ -7,10 +7,7 @@ export function isVerifiedUser(user: SessionUser) {
   return Boolean(user?.email_confirmed_at && !user.is_anonymous);
 }
 
-export function callbackPath(
-  flow: string | null,
-  redirectType?: unknown,
-) {
+export function callbackPath(flow: string | null, redirectType?: unknown) {
   return flow === "recovery" || redirectType === "recovery"
     ? "/reset-password"
     : "/dashboard";

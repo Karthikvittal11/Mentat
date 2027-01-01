@@ -40,10 +40,7 @@ const messages = new Map([
     "This link expired or was opened in another browser. Request a new link.",
   ],
   ["logout", "You’re logged out."],
-  [
-    "session-expired",
-    "Your session couldn’t be verified. Log in again.",
-  ],
+  ["session-expired", "Your session couldn’t be verified. Log in again."],
   [
     "oauth-cancelled",
     "Sign-in was cancelled or couldn’t be completed. Try again or use your email.",
