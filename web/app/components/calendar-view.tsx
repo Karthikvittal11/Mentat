@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import type { CalendarEvent, Recurrence } from "../dashboard/calendar-actions";
+import type { Task } from "../dashboard/actions";
 
 type Mode = "Day" | "Week" | "Month";
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 const shifted = (date: Date, days: number) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+const calendarDate = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 function localInput(iso: string) {
   const date = new Date(iso);
@@ -16,9 +19,13 @@ function localInput(iso: string) {
 }
 export function CalendarView({
   events = [],
+  tasks = [],
   onChange,
+  onEditTask,
 }: {
   events?: CalendarEvent[];
+  tasks?: Task[];
+  onEditTask?: (task: Task) => void;
   onChange?: (
     kind: "add" | "edit" | "delete",
     event: CalendarEvent,
@@ -268,7 +275,7 @@ export function CalendarView({
             }
           >
             <time
-              dateTime={`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`}
+              dateTime={calendarDate(day)}
               aria-current={sameDay(day, today) ? "date" : undefined}
             >
               <span>{weekdays[day.getDay()]}</span> {day.getDate()}
@@ -291,10 +298,27 @@ export function CalendarView({
                   {event.recurrence !== "none" ? " ↻" : ""}
                 </button>
               ))}
+            {tasks
+              .filter((task) => task.due_date === calendarDate(day))
+              .map((task) => (
+                <button
+                  type="button"
+                  className="calendar-task"
+                  key={task.id}
+                  onClick={() => onEditTask?.(task)}
+                  disabled={!onEditTask}
+                  aria-label={`Task: ${task.name}${task.done ? ", complete" : ""}`}
+                >
+                  {task.done ? "✓ " : "□ "}
+                  {task.name}
+                </button>
+              ))}
           </div>
         ))}
       </div>
-      {!events.length && <p>No events scheduled yet.</p>}
+      {!events.length && !tasks.some((task) => task.due_date) && (
+        <p>No events or dated tasks scheduled yet.</p>
+      )}
     </section>
   );
 }

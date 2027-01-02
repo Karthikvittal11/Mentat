@@ -694,6 +694,8 @@ export function Workspace({
               ) : view === "Schedule" ? (
                 <CalendarView
                   events={calendarEvents}
+                  tasks={tasks}
+                  onEditTask={edit}
                   onChange={async (kind, event, repeat) => {
                     if (!account) return false;
                     const saved = await changeCalendarEvent(account.id, {
