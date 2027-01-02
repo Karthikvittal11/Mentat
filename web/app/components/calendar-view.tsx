@@ -29,7 +29,7 @@ export function CalendarView({
   onChange?: (
     kind: "add" | "edit" | "delete",
     event: CalendarEvent,
-    repeat?: { frequency: Recurrence; count: number; offsetMinutes: number },
+    repeat?: { frequency: Recurrence; count: number; timeZone: string },
   ) => Promise<boolean>;
 }) {
   const [mode, setMode] = useState<Mode>("Month");
@@ -85,7 +85,11 @@ export function CalendarView({
           recurrence: editing?.recurrence ?? "none",
         },
         kind === "add"
-          ? { frequency, count, offsetMinutes: start.getTimezoneOffset() }
+          ? {
+              frequency,
+              count,
+              timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            }
           : undefined,
       );
       if (ok) setFormOpen(false);
@@ -142,6 +146,9 @@ export function CalendarView({
         <h3>Calendar</h3>
         <span>{periodTitle}</span>
       </div>
+      <p className="calendar-time-zone">
+        Times shown in {Intl.DateTimeFormat().resolvedOptions().timeZone}.
+      </p>
       {onChange && (
         <button
           type="button"

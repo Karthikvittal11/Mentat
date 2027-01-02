@@ -15,7 +15,7 @@ export type CalendarEvent = {
 type Change = {
   kind: "add" | "edit" | "delete";
   event: CalendarEvent;
-  repeat?: { frequency: Recurrence; count: number; offsetMinutes: number };
+  repeat?: { frequency: Recurrence; count: number; timeZone: string };
 };
 
 export async function changeCalendarEvent(
@@ -49,25 +49,25 @@ export async function changeCalendarEvent(
   if (kind === "add") {
     const frequency = change.repeat?.frequency ?? "none";
     const count = frequency === "none" ? 1 : change.repeat?.count;
-    const offsetMinutes = change.repeat?.offsetMinutes ?? 0;
+    const timeZone = change.repeat?.timeZone ?? "UTC";
     if (
       !["none", "daily", "weekly", "monthly"].includes(frequency) ||
       !Number.isInteger(count) ||
-      !Number.isInteger(offsetMinutes) ||
-      offsetMinutes < -840 ||
-      offsetMinutes > 840 ||
+      typeof timeZone !== "string" ||
+      timeZone.length > 80 ||
       count! < 1 ||
       count! > 30 ||
       (frequency !== "none" && count! < 2)
     )
       return null;
+    try { new Intl.DateTimeFormat("en-US", { timeZone }); } catch { return null; }
     const seriesId = crypto.randomUUID();
     const rows = Array.from({ length: count! }, (_, index) => {
       const occurrence = occurrenceDate(
         new Date(start),
         frequency,
         index,
-        offsetMinutes,
+        timeZone,
       );
       return {
         title: fields.title,

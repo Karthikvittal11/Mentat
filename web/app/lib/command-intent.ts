@@ -3,6 +3,7 @@ export type CommandView =
 
 export type CommandIntent =
   | { kind: "create" | "complete" | "delete"; title: string }
+  | { kind: "calendar"; title: string; date: string; time: string }
   | { kind: "navigate"; view: CommandView }
   | { kind: "clarify"; message: string };
 
@@ -11,6 +12,37 @@ export function recognizeCommand(input: string): CommandIntent {
     .trim()
     .replace(/\s+/g, " ")
     .replace(/[.!?]+$/, "");
+  const event =
+    /^(?:schedule|create|add) (?:an? )?event (.+?) on (\d{4}-\d{2}-\d{2}) at (\d{2}:\d{2})$/i.exec(
+      text,
+    );
+  if (event) {
+    const title = event[1].trim();
+    const [year, month, day] = event[2].split("-").map(Number);
+    const [hour, minute] = event[3].split(":").map(Number);
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+    if (
+      !title ||
+      title.length > 120 ||
+      parsed.getUTCFullYear() !== year ||
+      parsed.getUTCMonth() + 1 !== month ||
+      parsed.getUTCDate() !== day ||
+      hour > 23 ||
+      minute > 59
+    )
+      return {
+        kind: "clarify",
+        message:
+          "Use a valid title, date and 24-hour time, for example: schedule event Team meeting on 2027-01-10 at 09:30.",
+      };
+    return { kind: "calendar", title, date: event[2], time: event[3] };
+  }
+  if (/^(?:schedule|create|add) (?:an? )?event\b/i.test(text))
+    return {
+      kind: "clarify",
+      message:
+        "Include the date and 24-hour time, for example: schedule event Team meeting on 2027-01-10 at 09:30.",
+    };
   const task =
     /^(add|create|complete|finish|delete|remove) (?:a )?task(?: (.*))?$/i.exec(
       text,
@@ -66,5 +98,7 @@ export function commandResponse(input: string): string {
   if (intent.kind === "clarify") return intent.message;
   if (intent.kind === "navigate")
     return `You want to open ${intent.view}. Navigation commands are coming next; no view has changed.`;
+  if (intent.kind === "calendar")
+    return `Please confirm “${intent.title}” for ${intent.date} at ${intent.time}.`;
   return `You want to ${intent.kind} the task “${intent.title}”. Task commands are coming next; no task has changed.`;
 }

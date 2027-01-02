@@ -38,6 +38,8 @@ import {
 import { Button, Logo, ThemePicker, Modal, ProgressRing, BlurFade } from "./ui";
 import { MicrophoneControl } from "./microphone";
 import { CalendarView } from "./calendar-view";
+import { ReminderCenter } from "./reminder-center";
+import type { ReminderState } from "../dashboard/reminder-actions";
 import {
   changeCalendarEvent,
   type CalendarEvent,
@@ -170,6 +172,7 @@ export function Workspace({
     name: string;
     tasks: Task[];
     calendarEvents: CalendarEvent[];
+    reminderState: ReminderState;
   };
 }) {
   const [view, setView] = useState<View>("Overview");
@@ -692,30 +695,38 @@ export function Workspace({
               {view === "My tasks" ? (
                 list
               ) : view === "Schedule" ? (
-                <CalendarView
-                  events={calendarEvents}
-                  tasks={tasks}
-                  onEditTask={edit}
-                  onChange={async (kind, event, repeat) => {
-                    if (!account) return false;
-                    const saved = await changeCalendarEvent(account.id, {
-                      kind,
-                      event,
-                      repeat,
-                    });
-                    if (!saved) return false;
-                    setCalendarEvents((items) =>
-                      kind === "delete"
-                        ? items.filter((item) => item.id !== event.id)
-                        : kind === "add"
-                          ? [...items, ...saved]
-                          : items.map((item) =>
-                              item.id === event.id ? saved[0] : item,
-                            ),
-                    );
-                    return true;
-                  }}
-                />
+                <>
+                  <CalendarView
+                    events={calendarEvents}
+                    tasks={tasks}
+                    onEditTask={edit}
+                    onChange={async (kind, event, repeat) => {
+                      if (!account) return false;
+                      const saved = await changeCalendarEvent(account.id, {
+                        kind,
+                        event,
+                        repeat,
+                      });
+                      if (!saved) return false;
+                      setCalendarEvents((items) =>
+                        kind === "delete"
+                          ? items.filter((item) => item.id !== event.id)
+                          : kind === "add"
+                            ? [...items, ...saved]
+                            : items.map((item) =>
+                                item.id === event.id ? saved[0] : item,
+                              ),
+                      );
+                      return true;
+                    }}
+                  />
+                  {account && (
+                    <ReminderCenter
+                      owner={account.id}
+                      initial={account.reminderState}
+                    />
+                  )}
+                </>
               ) : view === "Habits" ? (
                 habits
               ) : (
@@ -892,11 +903,43 @@ export function Workspace({
       {dialog === "magi" && (
         <Modal title="MAGI preview" close={close}>
           <p>
-            Speak or type a command. Use “create task” or “complete task”
-            followed by a title.
+            Speak or type a task command, or schedule an event with a title,
+            date and time.
           </p>
           <MicrophoneControl
             onNavigate={go}
+            onCreateCalendarEvent={
+              account
+                ? async (title, date, time) => {
+                    const starts = new Date(`${date}T${time}:00`);
+                    const localDate = `${starts.getFullYear()}-${String(starts.getMonth() + 1).padStart(2, "0")}-${String(starts.getDate()).padStart(2, "0")}`;
+                    const localTime = `${String(starts.getHours()).padStart(2, "0")}:${String(starts.getMinutes()).padStart(2, "0")}`;
+                    if (
+                      !Number.isFinite(starts.getTime()) ||
+                      localDate !== date ||
+                      localTime !== time
+                    )
+                      return "Please give a valid date and time.";
+                    const saved = await changeCalendarEvent(account.id, {
+                      kind: "add",
+                      event: {
+                        id: "",
+                        title,
+                        starts_at: starts.toISOString(),
+                        ends_at: new Date(
+                          starts.getTime() + 3600000,
+                        ).toISOString(),
+                        series_id: "",
+                        recurrence: "none",
+                      },
+                    });
+                    if (!saved)
+                      return "Couldn’t save the event. Please try again.";
+                    setCalendarEvents((items) => [...items, ...saved]);
+                    return `Scheduled “${title}” on ${date} at ${time}. Open Schedule to view it.`;
+                  }
+                : undefined
+            }
             onConfirmDeleteTask={
               account
                 ? async (id) => {

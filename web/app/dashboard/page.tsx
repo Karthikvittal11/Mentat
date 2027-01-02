@@ -3,6 +3,7 @@ import { requireUser } from "../lib/supabase";
 import { logout } from "../auth/actions";
 import type { Task } from "./actions";
 import type { CalendarEvent } from "./calendar-actions";
+import { loadReminderState } from "./reminder-actions";
 // Render has no Supabase credentials at build time. Check sessions per request.
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -42,7 +43,8 @@ export default async function Dashboard({
     .eq("user_id", user.id)
     .order("starts_at")
     .returns<CalendarEvent[]>();
-  if (failed || error || calendarError)
+  const reminderState = await loadReminderState(user.id);
+  if (failed || error || calendarError || !reminderState)
     return (
       <main className="p-8">
         <h1>We couldn’t load your workspace</h1>
@@ -65,6 +67,7 @@ export default async function Dashboard({
           name,
           tasks,
           calendarEvents: calendarEvents ?? [],
+          reminderState,
         }}
       />
     </main>

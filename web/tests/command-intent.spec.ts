@@ -14,6 +14,14 @@ test("recognizes supported intents and requests clarification", () => {
     kind: "delete",
     title: "Buy Milk",
   });
+  expect(
+    recognizeCommand("schedule event Team sync on 2027-01-10 at 09:30"),
+  ).toEqual({
+    kind: "calendar",
+    title: "Team sync",
+    date: "2027-01-10",
+    time: "09:30",
+  });
   expect(recognizeCommand("show my tasks")).toEqual({
     kind: "navigate",
     view: "My tasks",
@@ -22,6 +30,7 @@ test("recognizes supported intents and requests clarification", () => {
     "",
     "create task",
     "do something",
+    "schedule event Team sync on 2027-02-30 at 09:30",
     "don't delete task Buy Milk",
     "open tasks and delete everything",
   ])

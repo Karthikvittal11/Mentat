@@ -37,6 +37,7 @@ export function MicrophoneControl({
   onNavigate,
   onDeleteTask,
   onConfirmDeleteTask,
+  onCreateCalendarEvent,
 }: {
   onCreateTask?: (title: string) => Promise<string>;
   onDeleteTask?: (
@@ -44,6 +45,11 @@ export function MicrophoneControl({
     selectedId?: string,
   ) => Promise<CompletionResult>;
   onConfirmDeleteTask?: (id: string) => Promise<string>;
+  onCreateCalendarEvent?: (
+    title: string,
+    date: string,
+    time: string,
+  ) => Promise<string>;
   onNavigate?: (
     view: "Overview" | "My tasks" | "Schedule" | "Habits" | "Focus",
   ) => void;
@@ -61,6 +67,11 @@ export function MicrophoneControl({
   const [pendingDelete, setPendingDelete] = useState<{
     title: string;
     id?: string;
+  } | null>(null);
+  const [pendingCalendar, setPendingCalendar] = useState<{
+    title: string;
+    date: string;
+    time: string;
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
@@ -177,9 +188,17 @@ export function MicrophoneControl({
     setSubmitted(input);
     setChoices([]);
     setPendingDelete(null);
+    setPendingCalendar(null);
     const intent = recognizeCommand(input);
     try {
-      if (intent.kind === "create" && onCreateTask) {
+      if (intent.kind === "calendar" && onCreateCalendarEvent) {
+        setPendingCalendar(intent);
+        setResponse(
+          `Please confirm “${intent.title}” on ${intent.date} at ${intent.time}.`,
+        );
+      } else if (intent.kind === "calendar") {
+        setResponse("Sign in to schedule a private calendar event.");
+      } else if (intent.kind === "create" && onCreateTask) {
         setResponse(await onCreateTask(intent.title));
       } else if (intent.kind === "create") {
         setResponse("Sign in to create a private task.");
@@ -265,6 +284,7 @@ export function MicrophoneControl({
             setResponse("");
             setChoices([]);
             setPendingDelete(null);
+            setPendingCalendar(null);
           }}
         />
         <p>
@@ -314,6 +334,48 @@ export function MicrophoneControl({
                 }}
               >
                 Confirm delete
+              </Button>
+            </div>
+          )}
+          {pendingCalendar && (
+            <div role="group" aria-label="Confirm calendar event">
+              <p>
+                Schedule “{pendingCalendar.title}” on {pendingCalendar.date} at{" "}
+                {pendingCalendar.time}?
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setPendingCalendar(null);
+                  setResponse("Event cancelled. Nothing was saved.");
+                }}
+              >
+                Cancel event
+              </Button>
+              <Button
+                type="button"
+                disabled={submitting}
+                onClick={async () => {
+                  if (!onCreateCalendarEvent) return;
+                  setSubmitting(true);
+                  try {
+                    setResponse(
+                      await onCreateCalendarEvent(
+                        pendingCalendar.title,
+                        pendingCalendar.date,
+                        pendingCalendar.time,
+                      ),
+                    );
+                  } catch {
+                    setResponse("Couldn’t save the event. Please try again.");
+                  } finally {
+                    setPendingCalendar(null);
+                    setSubmitting(false);
+                  }
+                }}
+              >
+                Confirm event
               </Button>
             </div>
           )}
